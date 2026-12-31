@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from agenda_toulouse.collectors import abc, american_cosmograph, cinematheque
+from agenda_toulouse.collectors import abc, american_cosmograph, cinematheque, utopia
 from agenda_toulouse.models import Event, TimedEvent
 from agenda_toulouse.web import PoliteClient
 
@@ -125,3 +125,27 @@ def test_abc_reads_today_and_the_next_days() -> None:
 def test_abc_page_changed() -> None:
     with pytest.raises(ValueError, match="other days"):
         abc.find_other_days("<p>Bonjour</p>")
+
+
+# Utopia
+
+
+def test_utopia_date_is_read_in_the_class() -> None:
+    page = """
+    <div class="horaire_complet_container tous horaire_2026-12-31_date active">
+      <div class="horaire_complet_inner_left"><a href="/film?id=1"></a></div>
+      <div class="horaire_complet_inner_right">
+        <div>11:30</div>
+        <div class="titre_horaire"><a href="/film?id=1">
+          <b title="Le Noël d'Ernest et Célestine">Le Noël d'Er…</b></a></div>
+        <div class="pays_film">France</div>
+      </div>
+    </div>"""
+    [event] = utopia.read_timetable(page)
+    assert summarize([event]) == [("2026-12-31 11:30", "Le Noël d'Ernest et Célestine")]
+    assert str(event.url) == "https://toulouse.cinemas-utopia.org/film?id=1"
+
+
+def test_utopia_page_changed() -> None:
+    with pytest.raises(ValueError, match="No screening"):
+        utopia.read_timetable("<p>Bonjour</p>")
