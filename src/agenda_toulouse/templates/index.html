@@ -146,6 +146,9 @@ summary { padding-block: 12px; margin-top: 12px; font-weight: 600; cursor: point
       section.hidden = visible === 0;
       count += visible;
     }
+    // Folded results would look like missing results.
+    const details = document.querySelector(".periods details");
+    if (details && (category || venue || search)) details.open = true;
     get("count").textContent =
       count === 0 ? "Aucun événement ne correspond à ces filtres."
       : count === 1 ? "1 événement" : `${count} événements`;
