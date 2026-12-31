@@ -1,13 +1,16 @@
 """Command-line interface for Agenda Toulouse."""
 
 import logging
+from datetime import datetime
+from pathlib import Path
 
 import click
 
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import run
 from agenda_toulouse.logging_config import configure_logging
-from agenda_toulouse.models import Event, PeriodEvent, TimedEvent
+from agenda_toulouse.models import PARIS, Event, PeriodEvent, TimedEvent
+from agenda_toulouse.storage import open_database, save_collection
 from agenda_toulouse.web import PoliteClient
 
 logger = logging.getLogger(__name__)
@@ -40,6 +43,28 @@ def collect(venue: str) -> None:
     if report.error is not None:
         raise click.ClickException(report.error)
     logger.info("%d events collected for %s", report.event_count, venue)
+
+
+@main.command()
+@click.option(
+    "--database",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default="agenda.db",
+    show_default=True,
+    help="SQLite file, created if needed.",
+)
+def update(database: Path) -> None:
+    """Collect the agenda of all venues and store it.
+
+    A venue in error does not stop the other ones, and does not make the command
+    fail: the error is stored, for the status page.
+    """
+    today = datetime.now(PARIS).date()
+    with PoliteClient() as client, open_database(database) as connection:
+        for collector in COLLECTORS.values():
+            events, report = run(collector, client)
+            save_collection(connection, collector.venue, events, report, today)
+            logger.info("%s: %d events", collector.venue.slug, report.event_count)
 
 
 def _when(event: Event) -> str:

@@ -38,3 +38,6 @@ site/
 
 # Notebooks
 .ipynb_checkpoints/
+
+# Database
+*.db

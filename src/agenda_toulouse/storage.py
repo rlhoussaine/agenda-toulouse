@@ -1,0 +1,139 @@
+"""Storage of the agenda in a SQLite database.
+
+Three tables: the venues, the events (one row per performance or per period)
+and the last collection of each venue, for the status page.
+"""
+
+import sqlite3
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
+from datetime import date
+from pathlib import Path
+
+from agenda_toulouse.models import CollectionReport, Event, PeriodEvent, TimedEvent, Venue
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS venues (
+    slug TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    website TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS events (
+    venue TEXT NOT NULL REFERENCES venues (slug),
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    url TEXT NOT NULL,
+    starts_at TEXT,           -- only for a performance at a known time
+    first_day TEXT NOT NULL,  -- for a performance, first_day = last_day
+    last_day TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS events_by_day ON events (last_day);
+CREATE TABLE IF NOT EXISTS reports (
+    venue TEXT PRIMARY KEY REFERENCES venues (slug),
+    finished_at TEXT NOT NULL,
+    event_count INTEGER NOT NULL,
+    error TEXT
+);
+"""
+
+
+@contextmanager
+def open_database(path: Path) -> Generator[sqlite3.Connection]:
+    """Open the database, created if needed, and close it at the end."""
+    connection = sqlite3.connect(path)
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.executescript(SCHEMA)
+        yield connection
+    finally:
+        connection.close()
+
+
+def save_collection(
+    connection: sqlite3.Connection,
+    venue: Venue,
+    events: Sequence[Event],
+    report: CollectionReport,
+    today: date,
+) -> None:
+    """Save the result of one collection.
+
+    The upcoming events of the venue are replaced, so that a cancelled event
+    disappears. After a failure they are kept: an agenda from yesterday is
+    better than an empty one. Past events are never deleted.
+    """
+    with connection:  # everything is saved, or nothing
+        connection.execute(
+            "INSERT INTO venues VALUES (:slug, :name, :address, :latitude, :longitude, :website)"
+            " ON CONFLICT (slug) DO UPDATE SET name = :name, address = :address,"
+            " latitude = :latitude, longitude = :longitude, website = :website",
+            venue.model_dump(mode="json"),
+        )
+        connection.execute(
+            "INSERT OR REPLACE INTO reports VALUES (?, ?, ?, ?)",
+            (venue.slug, report.finished_at.isoformat(), report.event_count, report.error),
+        )
+        if report.succeeded:
+            connection.execute(
+                "DELETE FROM events WHERE venue = ? AND last_day >= ?",
+                (venue.slug, today.isoformat()),
+            )
+            connection.executemany(
+                "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [_to_row(event) for event in events],
+            )
+
+
+def read_venues(connection: sqlite3.Connection) -> list[Venue]:
+    """Read all venues, in alphabetical order."""
+    rows = connection.execute("SELECT * FROM venues ORDER BY name")
+    return [Venue.model_validate(dict(row)) for row in rows]
+
+
+def read_events(connection: sqlite3.Connection, since: date) -> list[TimedEvent | PeriodEvent]:
+    """Read the events not finished on a given day, in chronological order."""
+    rows = connection.execute(
+        "SELECT * FROM events WHERE last_day >= ? ORDER BY first_day, starts_at, title",
+        (since.isoformat(),),
+    )
+    return [_from_row(row) for row in rows]
+
+
+def read_reports(connection: sqlite3.Connection) -> list[CollectionReport]:
+    """Read the last collection of each venue."""
+    rows = connection.execute("SELECT * FROM reports ORDER BY venue")
+    return [CollectionReport.model_validate(dict(row)) for row in rows]
+
+
+def _to_row(event: Event) -> tuple[str | None, ...]:
+    if isinstance(event, TimedEvent):
+        starts_at = event.starts_at.isoformat()
+        first_day = last_day = event.starts_at.date()
+    elif isinstance(event, PeriodEvent):
+        starts_at = None
+        first_day, last_day = event.first_day, event.last_day
+    else:
+        msg = f"Unknown kind of event: {type(event).__name__}"
+        raise TypeError(msg)
+    return (
+        event.venue,
+        event.title,
+        event.category,
+        str(event.url),
+        starts_at,
+        first_day.isoformat(),
+        last_day.isoformat(),
+    )
+
+
+def _from_row(row: sqlite3.Row) -> TimedEvent | PeriodEvent:
+    fields = dict(row)
+    if fields["starts_at"] is None:
+        del fields["starts_at"]
+        return PeriodEvent.model_validate(fields)
+    del fields["first_day"], fields["last_day"]
+    return TimedEvent.model_validate(fields)
