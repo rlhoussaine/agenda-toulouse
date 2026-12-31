@@ -46,6 +46,8 @@ def _when(event: Event) -> str:
     if isinstance(event, TimedEvent):
         return f"{event.starts_at:%Y-%m-%d %H:%M}"
     if isinstance(event, PeriodEvent):
+        if event.first_day == event.last_day:
+            return f"{event.first_day}      "
         return f"{event.first_day} > {event.last_day}"
     msg = f"Unknown kind of event: {type(event).__name__}"
     raise TypeError(msg)

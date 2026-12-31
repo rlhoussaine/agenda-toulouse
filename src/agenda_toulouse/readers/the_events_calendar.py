@@ -23,6 +23,10 @@ class _CustomField(BaseModel):
     value: str
 
 
+class _ApiCategory(BaseModel):
+    name: str
+
+
 class _ApiEvent(BaseModel):
     """The fields we need from the API. The other ones are ignored."""
 
@@ -32,6 +36,7 @@ class _ApiEvent(BaseModel):
     # Local time in Toulouse, without time zone: "2027-01-07 20:00:00".
     start_date: datetime
     end_date: datetime
+    categories: list[_ApiCategory] = []
     # The API returns an empty list, instead of a dictionary, when there is none.
     custom_fields: dict[str, _CustomField] | list[_CustomField] = {}
 
@@ -56,8 +61,8 @@ def read_events(
         website: Root of the website, such as ``https://example.org``.
         venue: Slug of the venue.
         category: Category given to the events by default.
-        category_by_genre: Other categories, for events whose "Genre" field
-            contains the given text.
+        category_by_genre: Other categories, for events whose category or
+            "Genre" field on the website contains the given text.
 
     Returns:
         The events, without duplicates.
@@ -84,12 +89,16 @@ def read_events(
 def _find_category(
     api_event: _ApiEvent, category_by_genre: Mapping[str, Category], default: Category
 ) -> Category:
-    """Return the category matching the "Genre" field, or the default one."""
+    """Return the category matching the genre, or the default one.
+
+    Depending on the venue, the genre is in the categories or in a custom field.
+    """
     fields = api_event.custom_fields
     values = fields.values() if isinstance(fields, dict) else fields
-    genre = " ".join(field.value for field in values if field.label == "Genre")
+    genres = [field.value for field in values if field.label == "Genre"]
+    genres += [api_category.name for api_category in api_event.categories]
     for text, category in category_by_genre.items():
-        if text in genre:
+        if any(text in genre for genre in genres):
             return category
     return default
 

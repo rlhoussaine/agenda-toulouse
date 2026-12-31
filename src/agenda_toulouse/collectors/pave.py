@@ -21,7 +21,7 @@ VENUE = Venue.model_validate(
 # The website fills in a "Genre" field. These ones are not theatre.
 CATEGORY_BY_GENRE = {
     "Détours de chant": Category.CONCERT,
-    "Table ronde": Category.OTHER,
+    "Table ronde": Category.TALK,
 }
 
 
