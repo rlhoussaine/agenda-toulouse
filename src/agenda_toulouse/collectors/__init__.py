@@ -6,14 +6,17 @@ from agenda_toulouse.collectors import (
     augustins,
     capitole,
     cinematheque,
+    comedie_de_toulouse,
     cratere,
     metronum,
     museum,
     nougaro,
     pave,
     quai_des_savoirs,
+    rex,
     saint_raymond,
     sorano,
+    utopia,
 )
 from agenda_toulouse.collectors.base import Collector
 
@@ -33,5 +36,8 @@ COLLECTORS: dict[str, Collector] = {
         american_cosmograph.COLLECTOR,
         cratere.COLLECTOR,
         cinematheque.COLLECTOR,
+        utopia.COLLECTOR,
+        rex.COLLECTOR,
+        comedie_de_toulouse.COLLECTOR,
     )
 }
