@@ -24,6 +24,14 @@ def test_run_reports_the_number_of_events(client: PoliteClient) -> None:
     assert report.succeeded
 
 
+def test_run_keeps_a_performance_listed_twice_only_once(client: PoliteClient) -> None:
+    late, early = make_timed_event(starts_at="2027-01-15T21:00:00+01:00"), make_timed_event()
+    collector = Collector(make_venue(), lambda _client: [late, early, make_timed_event()])
+    events, report = run(collector, client)
+    assert events == [late, early]
+    assert report.event_count == 2
+
+
 @pytest.mark.parametrize(
     "problem",
     [

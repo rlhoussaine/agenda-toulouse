@@ -61,6 +61,12 @@ def test_past_events_are_kept(database: sqlite3.Connection) -> None:
     assert read_events(database, date(2027, 1, 20)) == []
 
 
+def test_past_event_still_on_the_website_is_not_saved_again(database: sqlite3.Connection) -> None:
+    save(database, make_timed_event())  # on January 15
+    save(database, make_timed_event(), today=date(2027, 1, 20))
+    assert len(read_events(database, TODAY)) == 1
+
+
 def test_failed_collection_keeps_the_events_and_the_error(database: sqlite3.Connection) -> None:
     save(database, make_timed_event())
     save(database, error="HTTP 503")

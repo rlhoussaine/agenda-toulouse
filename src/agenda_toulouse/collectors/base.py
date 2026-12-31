@@ -29,7 +29,9 @@ def run(collector: Collector, client: PoliteClient) -> tuple[Sequence[Event], Co
     events: Sequence[Event] = []
     error = None
     try:
-        events = collector.collect(client)
+        # Some websites list the same performance twice, with two booking links for
+        # instance: only the first one is kept, in the same order.
+        events = list(dict.fromkeys(collector.collect(client)))
     # Catch everything on purpose: whatever goes wrong with one venue, the other
     # ones must still be collected. The traceback is logged.
     except Exception as exc:
