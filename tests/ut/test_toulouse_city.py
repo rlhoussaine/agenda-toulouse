@@ -31,7 +31,6 @@ PAST_MONTH = """
 def show(
     slug: str,
     *,
-    place: int = CAPITOLE_PLACE,
     show_type: int = 5,
     start: datetime = datetime(2099, 12, 31, 18, 30, tzinfo=PARIS),
     end: datetime = datetime(2100, 1, 3, 19, 30, tzinfo=PARIS),
@@ -46,7 +45,6 @@ def show(
             "onct-event-duration": 3600,
         },
         "onct-event-type": [show_type],
-        "onct-event-lieu": [place],
     }
 
 
@@ -57,6 +55,8 @@ def collect_from(*api_pages: list[dict], page: str = PAGE) -> list[TimedEvent]:
         if request.url.path == "/robots.txt":
             return httpx.Response(404)
         if request.url.path.startswith("/wp-json/"):
+            # Only the events of the venue are asked for.
+            assert request.url.params["onct-event-lieu"] == str(CAPITOLE_PLACE)
             return httpx.Response(
                 200,
                 json=api_pages[int(request.url.params["page"]) - 1],
@@ -107,13 +107,13 @@ def test_single_performance_is_read_without_opening_the_page() -> None:
     assert [event.starts_at for event in events] == [start]
 
 
-def test_past_shows_and_other_venues_are_skipped() -> None:
+def test_past_shows_are_skipped() -> None:
     past = show(
         "a",
         start=datetime(2020, 5, 9, 20, 0, tzinfo=PARIS),
         end=datetime(2020, 5, 10, 22, 0, tzinfo=PARIS),
     )
-    assert collect_from([past, show("b", place=25)]) == []
+    assert collect_from([past]) == []
 
 
 def test_past_performances_of_a_running_show_are_skipped() -> None:

@@ -1,4 +1,4 @@
-"""Reader for the WordPress websites of the city of Toulouse (opera, museums...).
+"""Reader for the WordPress websites of the city of Toulouse (opera, museums, libraries).
 
 They publish their events as JSON at ``/wp-json/wp/v2/onct-events``. When an
 event has several performances, the API only gives the start of the first one and
@@ -6,7 +6,6 @@ the end of the last one: we then read the page of the event, which lists them al
 """
 
 import html
-import logging
 from collections.abc import Iterator, Mapping
 from datetime import date, datetime
 from typing import Annotated
@@ -18,10 +17,8 @@ from agenda_toulouse.french import MONTHS
 from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
 from agenda_toulouse.web import PoliteClient
 
-logger = logging.getLogger(__name__)
-
 API_PATH = "/wp-json/wp/v2/onct-events"
-API_FIELDS = "link,title,meta,onct-event-type,onct-event-lieu"
+API_FIELDS = "link,title,meta,onct-event-type"
 
 
 # Open every day or almost: one event for the whole period, not one per day.
@@ -51,7 +48,6 @@ class _ApiShow(BaseModel):
     title: _Text
     meta: _Meta
     types: list[int] = Field(alias="onct-event-type")
-    places: list[int] = Field(alias="onct-event-lieu")
 
 
 def read_events(
@@ -69,7 +65,7 @@ def read_events(
         website: Root of the website, such as ``https://example.org``.
         venue: Slug of the venue.
         place: Identifier of the venue on the website, listed at
-            ``/wp-json/wp/v2/onct-event-lieu``. Events elsewhere are skipped.
+            ``/wp-json/wp/v2/onct-event-lieu``. Events elsewhere are not read.
         category_by_type: Category of each event type of the website, listed at
             ``/wp-json/wp/v2/onct-event-type``.
 
@@ -78,11 +74,8 @@ def read_events(
     """
     today = datetime.now(PARIS).date()
     events: list[TimedEvent | PeriodEvent] = []
-    for show in _read_shows(client, website):
+    for show in _read_shows(client, website, place):
         if datetime.fromtimestamp(show.meta.end, PARIS).date() < today:
-            continue
-        if place not in show.places:
-            logger.info("Skipped, performed at another venue: %s", show.link)
             continue
         events += _convert(client, show, venue, _find_category(show, category_by_type))
     return [event for event in events if _last_day(event) >= today]
@@ -111,13 +104,18 @@ def _last_day(event: TimedEvent | PeriodEvent) -> date:
     return event.last_day if isinstance(event, PeriodEvent) else event.starts_at.date()
 
 
-def _read_shows(client: PoliteClient, website: str) -> Iterator[_ApiShow]:
+def _read_shows(client: PoliteClient, website: str, place: int) -> Iterator[_ApiShow]:
     page_number = 1
     total_pages = 1
     while page_number <= total_pages:
         answer = client.get(
             website.rstrip("/") + API_PATH,
-            {"per_page": 100, "page": page_number, "_fields": API_FIELDS},
+            {
+                "per_page": 100,
+                "page": page_number,
+                "onct-event-lieu": place,
+                "_fields": API_FIELDS,
+            },
         )
         for show in answer.json():
             yield _ApiShow.model_validate(show)

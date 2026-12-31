@@ -50,9 +50,9 @@ CITY = Area(west=WEST, south=SOUTH, east=EAST, north=NORTH)
 # A few names help to find one's way.
 LANDMARKS = {
     "Capitole": (1.4395, 43.6052),
-    "Saint-Cyprien": (1.4310, 43.5980),
-    "Gare Matabiau": (1.4537, 43.6113),
-    "Les Carmes": (1.4452, 43.5973),
+    "Saint-Cyprien": (1.4290, 43.5948),
+    "Gare Matabiau": (1.4537, 43.6126),
+    "Les Carmes": (1.4452, 43.5955),
     "Garonne": (1.4365, 43.6025),
 }
 SUBURBS = {
@@ -60,7 +60,7 @@ SUBURBS = {
     "Minimes": (1.4360, 43.6260),
     "Borderouge": (1.4511, 43.6495),
     "Montaudran": (1.4900, 43.5700),
-    "Le Mirail": (1.3990, 43.5700),
+    "Le Mirail": (1.3990, 43.5740),
     "Ramonville": (1.4790, 43.5385),
 }
 
