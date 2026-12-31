@@ -9,6 +9,7 @@ from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
+from typing import TypedDict
 
 from agenda_toulouse.models import CollectionReport, Event, PeriodEvent, TimedEvent, Venue
 
@@ -40,6 +41,18 @@ CREATE TABLE IF NOT EXISTS reports (
 """
 
 
+class EventRow(TypedDict):
+    """A row of the table of events."""
+
+    venue: str
+    title: str
+    category: str
+    url: str
+    starts_at: str | None
+    first_day: str
+    last_day: str
+
+
 @contextmanager
 def open_database(path: Path) -> Generator[sqlite3.Connection]:
     """Open the database, created if needed, and close it at the end."""
@@ -64,7 +77,8 @@ def save_collection(
 
     The upcoming events of the venue are replaced, so that a cancelled event
     disappears. After a failure they are kept: an agenda from yesterday is
-    better than an empty one. Past events are never deleted.
+    better than an empty one. Past events are never deleted; those that a
+    website still lists are ignored, or each night would save them again.
     """
     with connection:  # everything is saved, or nothing
         connection.execute(
@@ -83,8 +97,9 @@ def save_collection(
                 (venue.slug, today.isoformat()),
             )
             connection.executemany(
-                "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?)",
-                [_to_row(event) for event in events],
+                "INSERT INTO events VALUES"
+                " (:venue, :title, :category, :url, :starts_at, :first_day, :last_day)",
+                [row for row in map(_to_row, events) if row["last_day"] >= today.isoformat()],
             )
 
 
@@ -109,7 +124,7 @@ def read_reports(connection: sqlite3.Connection) -> list[CollectionReport]:
     return [CollectionReport.model_validate(dict(row)) for row in rows]
 
 
-def _to_row(event: Event) -> tuple[str | None, ...]:
+def _to_row(event: Event) -> EventRow:
     if isinstance(event, TimedEvent):
         starts_at = event.starts_at.isoformat()
         first_day = last_day = event.starts_at.date()
@@ -119,15 +134,15 @@ def _to_row(event: Event) -> tuple[str | None, ...]:
     else:
         msg = f"Unknown kind of event: {type(event).__name__}"
         raise TypeError(msg)
-    return (
-        event.venue,
-        event.title,
-        event.category,
-        str(event.url),
-        starts_at,
-        first_day.isoformat(),
-        last_day.isoformat(),
-    )
+    return {
+        "venue": event.venue,
+        "title": event.title,
+        "category": event.category,
+        "url": str(event.url),
+        "starts_at": starts_at,
+        "first_day": first_day.isoformat(),
+        "last_day": last_day.isoformat(),
+    }
 
 
 def _from_row(row: sqlite3.Row) -> TimedEvent | PeriodEvent:

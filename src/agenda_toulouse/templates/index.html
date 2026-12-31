@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Agenda Toulouse{% endblock %}
-{% block description %}Théâtre, opéra, concerts, expositions, visites : ce qui se passe chaque jour à Toulouse.{% endblock %}
+{% block description %}Cinéma, théâtre, opéra, concerts, expositions, visites : ce qui se passe chaque jour à Toulouse.{% endblock %}
 {% block intro %}
-<p>Théâtre, opéra, concerts, expositions, visites : ce qui se passe à Toulouse, jour par jour.
+<p>Cinéma, théâtre, opéra, concerts, expositions, visites : ce qui se passe à Toulouse, jour par jour.
 <a class="map-link" href="lieux.html">Voir la carte des lieux</a></p>
 {% endblock %}
 {% block style %}
@@ -27,6 +27,7 @@ nav button, .calendar {
 .arrow { margin-block: 3px; font-size: 22px; }
 .calendar { position: relative; display: grid; place-items: center; margin-block: 3px; }
 .calendar input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.calendar svg { display: none; width: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .calendar:focus-within { outline: 3px solid var(--brick); }
 form { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 16px; }
 form label { font-size: 14px; color: var(--soft); }
@@ -55,7 +56,11 @@ summary { padding-block: 12px; margin-top: 8px; font-weight: 600; cursor: pointe
 .periods li { padding-block: 10px; }
 [hidden] { display: none !important; }
 @media (max-width: 600px) {
-  .arrow { display: none; }
+  .arrow, .calendar span { display: none; }
+  .calendar svg { display: block; }
+  nav button { padding: 0 8px; }
+  #days { gap: 6px; }
+  #days button { min-width: 62px; }
   #tabs { gap: 18px; }
   .show { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
   .show svg { width: 52px; height: 68px; }
@@ -88,7 +93,10 @@ data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug
   <button type="button" class="arrow" data-move="-1" aria-label="Jours précédents">‹</button>
   <div id="days"></div>
   <button type="button" class="arrow" data-move="1" aria-label="Jours suivants">›</button>
-  <label class="calendar">Calendrier<input id="calendar" type="date"></label>
+  <label class="calendar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5"/></svg>
+    <span>Calendrier</span><input id="calendar" type="date" aria-label="Calendrier">
+  </label>
 </nav>
 </div>
 <form id="filters" hidden>
@@ -101,7 +109,7 @@ data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug
     </select>
   </label>
   <label>Rechercher
-    <input id="search" type="search" placeholder="Un titre, à toutes les dates">
+    <input id="search" type="search" placeholder="Titre, toutes dates">
   </label>
 </form>
 <p id="count" role="status"></p>
