@@ -6,8 +6,10 @@ from agenda_toulouse.collectors import (
     augustins,
     capitole,
     cinematheque,
+    cite,
     comedie_de_toulouse,
     cratere,
+    garonne,
     metronum,
     museum,
     nougaro,
@@ -39,5 +41,7 @@ COLLECTORS: dict[str, Collector] = {
         utopia.COLLECTOR,
         rex.COLLECTOR,
         comedie_de_toulouse.COLLECTOR,
+        garonne.COLLECTOR,
+        cite.COLLECTOR,
     )
 }
