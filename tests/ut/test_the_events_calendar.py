@@ -122,3 +122,11 @@ def test_genre_can_change_the_category(custom_fields: object, expected: Category
         category_by_genre={"chant": Category.CONCERT},
     )
     assert events[0].category is expected
+
+
+def test_website_category_can_change_the_category() -> None:
+    events = read(
+        [api_event("2027-01-20 18:30:00", "2027-01-20 19:30:00", categories=[{"name": "Visite"}])],
+        category_by_genre={"Visite": Category.VISIT},
+    )
+    assert events[0].category is Category.VISIT

@@ -54,6 +54,9 @@ class Category(StrEnum):
     CINEMA = "cinema"
     EXHIBITION = "exposition"
     FESTIVAL = "festival"
+    TALK = "conference"
+    WORKSHOP = "atelier"
+    VISIT = "visite"
     OTHER = "autre"
 
 

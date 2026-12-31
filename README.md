@@ -4,8 +4,8 @@ Agenda des événements culturels de Toulouse : théâtre, opéra, concerts, dan
 humour, expositions, festivals… Un seul site pour voir ce qui se passe chaque
 jour, avec des filtres par lieu et par catégorie.
 
-> **État du projet** : le Théâtre Sorano, le Théâtre du Pavé et le Théâtre du
-> Capitole sont collectés. Rien n'est encore stocké ni publié.
+> **État du projet** : la collecte fonctionne pour plusieurs lieux, dont la liste est
+> dans `src/agenda_toulouse/collectors/`. Rien n'est encore stocké ni publié.
 
 ## Fonctionnement prévu
 
