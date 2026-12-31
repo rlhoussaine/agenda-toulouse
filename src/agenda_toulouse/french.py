@@ -28,3 +28,13 @@ def format_date(day: date) -> str:
 def format_day(day: date) -> str:
     """Return a date with its weekday, such as "lundi 1er mars 2027"."""
     return f"{DAYS[day.weekday()]} {format_date(day)}"
+
+
+def parse_date(text: str) -> date:
+    """Read a date such as "lundi 1er mars 2027" or "1 mars 2027".
+
+    Raises:
+        ValueError: If the text is not such a date.
+    """
+    *_, number, month, year = text.lower().split()
+    return date(int(year), MONTHS.index(month) + 1, int(number.removesuffix("er")))
