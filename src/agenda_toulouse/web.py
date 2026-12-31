@@ -7,7 +7,7 @@ respected, the robot identifies itself, and requests are spaced out.
 import logging
 import time
 from types import TracebackType
-from typing import Any, Self
+from typing import Self
 from urllib.robotparser import RobotFileParser
 
 import httpx
@@ -24,7 +24,7 @@ class RobotsForbiddenError(Exception):
 
 
 class PoliteClient:
-    """Download JSON documents while respecting the websites.
+    """Download documents while respecting the websites.
 
     Use it as a context manager, so that connections are closed at the end.
     """
@@ -63,15 +63,15 @@ class PoliteClient:
         """Close the connections."""
         self._client.close()
 
-    def get_json(self, url: str, params: dict[str, str | int] | None = None) -> Any:
-        """Download a JSON document.
+    def get(self, url: str, params: dict[str, str | int] | None = None) -> httpx.Response:
+        """Download a document.
 
         Args:
             url: Address of the document.
             params: Query parameters.
 
         Returns:
-            The decoded document. Its content is not checked here.
+            The successful answer. Read it with ``.json()`` or ``.text``.
 
         Raises:
             RobotsForbiddenError: If robots.txt forbids this URL.
@@ -83,7 +83,7 @@ class PoliteClient:
             raise RobotsForbiddenError(msg)
         response = self._get(full_url)
         response.raise_for_status()
-        return response.json()
+        return response
 
     def _get(self, url: httpx.URL) -> httpx.Response:
         time.sleep(self._delay)

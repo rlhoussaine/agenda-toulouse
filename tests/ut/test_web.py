@@ -22,30 +22,30 @@ def client_for(robots: httpx.Response, visited: list[str] | None = None) -> Poli
 def test_document_is_returned_when_robots_txt_allows_it() -> None:
     robots = httpx.Response(200, text="User-agent: *\nDisallow: /wp-admin/")
     with client_for(robots) as client:
-        assert client.get_json("https://example.org/agenda") == {"a": 1}
+        assert client.get("https://example.org/agenda").json() == {"a": 1}
 
 
 def test_forbidden_document_is_not_requested() -> None:
     visited: list[str] = []
     robots = httpx.Response(200, text="User-agent: *\nDisallow: /api")
     with client_for(robots, visited) as client, pytest.raises(RobotsForbiddenError):
-        client.get_json("https://example.org/api/agenda", {"page": 1})
+        client.get("https://example.org/api/agenda", {"page": 1})
     assert visited == ["/robots.txt"]
 
 
 def test_missing_robots_txt_means_no_restriction() -> None:
     with client_for(httpx.Response(404)) as client:
-        assert client.get_json("https://example.org/agenda") == {"a": 1}
+        assert client.get("https://example.org/agenda").json() == {"a": 1}
 
 
 def test_nothing_is_collected_when_robots_txt_is_unavailable() -> None:
     with client_for(httpx.Response(503)) as client, pytest.raises(httpx.HTTPStatusError):
-        client.get_json("https://example.org/agenda")
+        client.get("https://example.org/agenda")
 
 
 def test_robots_txt_is_downloaded_once() -> None:
     visited: list[str] = []
     with client_for(httpx.Response(404), visited) as client:
-        client.get_json("https://example.org/a")
-        client.get_json("https://example.org/b")
+        client.get("https://example.org/a")
+        client.get("https://example.org/b")
     assert visited == ["/robots.txt", "/a", "/b"]

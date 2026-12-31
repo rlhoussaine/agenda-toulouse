@@ -1,0 +1,164 @@
+"""Reader for the WordPress websites of the city of Toulouse (opera, museums...).
+
+They publish their events as JSON at ``/wp-json/wp/v2/onct-events``. When an
+event has several performances, the API only gives the start of the first one and
+the end of the last one: we then read the page of the event, which lists them all.
+"""
+
+import html
+import logging
+from collections.abc import Iterator, Mapping
+from datetime import datetime
+
+from bs4 import BeautifulSoup
+from pydantic import BaseModel, Field
+
+from agenda_toulouse.models import PARIS, Category, Event, TimedEvent
+from agenda_toulouse.web import PoliteClient
+
+logger = logging.getLogger(__name__)
+
+API_PATH = "/wp-json/wp/v2/onct-events"
+API_FIELDS = "link,title,meta,onct-event-type,onct-event-lieu"
+
+MONTHS = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+]
+
+
+class _Text(BaseModel):
+    rendered: str
+
+
+class _Meta(BaseModel):
+    # Start of the first performance and end of the last one, in Unix time.
+    # The website also has a "past" field, but it is not kept up to date.
+    start: int = Field(alias="onct-event-timestamp")
+    end: int = Field(alias="onct-event-end-timestamp")
+    # Length of the first performance, in seconds.
+    duration: int = Field(alias="onct-event-duration")
+
+
+class _ApiShow(BaseModel):
+    link: str
+    title: _Text
+    meta: _Meta
+    types: list[int] = Field(alias="onct-event-type")
+    places: list[int] = Field(alias="onct-event-lieu")
+
+
+def read_events(
+    client: PoliteClient,
+    website: str,
+    *,
+    venue: str,
+    place: int,
+    category_by_type: Mapping[int, Category],
+) -> list[Event]:
+    """Read the upcoming performances of a website.
+
+    Args:
+        client: HTTP client.
+        website: Root of the website, such as ``https://example.org``.
+        venue: Slug of the venue.
+        place: Identifier of the venue on the website, listed at
+            ``/wp-json/wp/v2/onct-event-lieu``. Events elsewhere are skipped.
+        category_by_type: Category of each event type of the website, listed at
+            ``/wp-json/wp/v2/onct-event-type``.
+
+    Returns:
+        One event per performance.
+    """
+    today = datetime.now(PARIS).date()
+    events: list[Event] = []
+    for show in _read_shows(client, website):
+        if datetime.fromtimestamp(show.meta.end, PARIS).date() < today:
+            continue
+        if place not in show.places:
+            logger.warning("Skipped, performed at another venue: %s", show.link)
+            continue
+        events += [
+            TimedEvent.model_validate(
+                {
+                    "venue": venue,
+                    "title": html.unescape(show.title.rendered),
+                    "category": _find_category(show, category_by_type),
+                    "url": show.link,
+                    "starts_at": starts_at,
+                }
+            )
+            for starts_at in _find_performances(client, show)
+            if starts_at.date() >= today
+        ]
+    return events
+
+
+def _read_shows(client: PoliteClient, website: str) -> Iterator[_ApiShow]:
+    page_number = 1
+    total_pages = 1
+    while page_number <= total_pages:
+        answer = client.get(
+            website.rstrip("/") + API_PATH,
+            {"per_page": 100, "page": page_number, "_fields": API_FIELDS},
+        )
+        for show in answer.json():
+            yield _ApiShow.model_validate(show)
+        total_pages = int(answer.headers["X-WP-TotalPages"])
+        page_number += 1
+
+
+def _find_performances(client: PoliteClient, show: _ApiShow) -> list[datetime]:
+    has_single_performance = show.meta.start + show.meta.duration == show.meta.end
+    if has_single_performance:
+        return [datetime.fromtimestamp(show.meta.start, PARIS)]
+    return read_performances(client.get(show.link).text)
+
+
+def _find_category(show: _ApiShow, category_by_type: Mapping[int, Category]) -> Category:
+    for show_type in show.types:
+        if show_type in category_by_type:
+            return category_by_type[show_type]
+    return Category.OTHER
+
+
+def read_performances(page: str) -> list[datetime]:
+    """Read the start of each performance on the page of a show.
+
+    The page has one block per month::
+
+        <li data-month="janvier 2027">
+          <div class="date">
+            <p class="day">jeudi 28</p> <p class="hour">18:30 - 23:00</p>
+          </div>
+        </li>
+
+    Raises:
+        ValueError: If there is no date, which means that the page has changed.
+    """
+    performances = []
+    for block in BeautifulSoup(page, "html.parser").select("[data-month]"):
+        month_name, year = str(block["data-month"]).split()
+        month = MONTHS.index(month_name) + 1
+        for day, hour in zip(block.select(".day"), block.select(".hour"), strict=True):
+            day_number = day.get_text().split()[-1]
+            start = hour.get_text().split("-")[0].strip()
+            performances.append(
+                datetime.strptime(f"{year}-{month}-{day_number} {start}", "%Y-%m-%d %H:%M").replace(
+                    tzinfo=PARIS
+                )
+            )
+    if not performances:
+        msg = "No performance found on the page of the show"
+        raise ValueError(msg)
+    return performances

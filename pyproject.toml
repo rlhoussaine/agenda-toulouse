@@ -26,6 +26,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "beautifulsoup4>=4.13",
     "click>=8.2",
     "httpx>=0.28",
     "pydantic>=2.12",
