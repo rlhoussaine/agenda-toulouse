@@ -4,6 +4,9 @@ from agenda_toulouse.collectors import (
     abc,
     american_cosmograph,
     augustins,
+    bemberg,
+    bijou,
+    bikini,
     capitole,
     cinematheque,
     cite,
@@ -43,5 +46,8 @@ COLLECTORS: dict[str, Collector] = {
         comedie_de_toulouse.COLLECTOR,
         garonne.COLLECTOR,
         cite.COLLECTOR,
+        bijou.COLLECTOR,
+        bikini.COLLECTOR,
+        bemberg.COLLECTOR,
     )
 }
