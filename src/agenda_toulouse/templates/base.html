@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+{# No external font, script or image: visitors are not tracked by anyone. #}
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #1c1220);
+  --ink: light-dark(#2a1526, #f6e9ee);
+  --soft: light-dark(#745a6c, #c3a9b9);
+  --line: light-dark(#ecd9d6, #47304a);
+  --brick: light-dark(#e2725b, #a4452f);
+  --deep: light-dark(#5a2a6b, #2f1539);
+  --link: light-dark(#5a2a6b, #e6b8f2);
+  --ok: light-dark(#1d7f45, #62d391);
+  --ko: light-dark(#c2182b, #ff8a8f);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0; background: var(--page); color: var(--ink); overflow-x: clip;
+  font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", Ubuntu, Cantarell, sans-serif;
+}
+.band { padding-inline: max(16px, calc(50vw - 520px)); }
+header { background: var(--brick); color: #2a0f16; padding-top: 28px; }
+:root[data-theme=dark] header { color: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) header { color: #fff; } }
+header a { color: inherit; text-decoration: none; }
+h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.05; margin: 0; letter-spacing: -.02em; }
+header p { margin: 8px 0 20px; max-width: 60ch; }
+.bridge { display: block; width: 100%; height: clamp(64px, 11vw, 120px); }
+h2 { font-size: 22px; line-height: 1.2; margin: 36px 0 8px; }
+h2::first-letter { text-transform: uppercase; }
+a { color: var(--link); }
+footer {
+  margin-top: 56px; padding-block: 24px 40px; background: var(--deep); color: #f6e9ee;
+  font-size: 14px;
+}
+footer a { color: inherit; }
+{% block style %}{% endblock %}
+</style>
+</head>
+<body>
+<header>
+  <div class="band">
+    <h1><a href="index.html">Agenda Toulouse</a></h1>
+    {% block intro %}{% endblock %}
+  </div>
+  {# Pont-Neuf: the deck, the arches and the round openings above the piers. #}
+  <svg class="bridge" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="var(--deep)" fill-rule="evenodd" d="M0 34Q600-14 1200 34V120H1160A80 72 0 0 0 1000 120H960A92 82 0 0 0 776 120H736A110 94 0 0 0 516 120H476A92 82 0 0 0 292 120H252A80 72 0 0 0 92 120H0Z
+    M272 62a13 13 0 1 0 .1 0ZM496 50a15 15 0 1 0 .1 0ZM756 50a15 15 0 1 0 .1 0ZM980 62a13 13 0 1 0 .1 0Z"/>
+  </svg>
+</header>
+<main class="band">
+{% block main %}{% endblock %}
+</main>
+<footer class="band">
+  <p>Les dates viennent des sites des lieux, dont chaque titre donne le lien. Eux seuls font foi :
+  vérifiez avant de vous déplacer. Mis à jour le {{ generated }}.</p>
+  <p>Ce site ne dépose aucun cookie et ne mesure pas votre visite.
+  <a href="etat.html">État du site</a></p>
+</footer>
+{% block script %}{% endblock %}
+</body>
+</html>

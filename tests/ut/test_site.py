@@ -1,0 +1,98 @@
+"""Unit tests for the generated website."""
+
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pytest
+from tests.ut.factories import make_period_event, make_timed_event, make_venue
+
+from agenda_toulouse.french import format_day
+from agenda_toulouse.models import PARIS, Category, CollectionReport, PeriodEvent, TimedEvent
+from agenda_toulouse.site import CATEGORY_LABELS, build_site, group_by_day, list_periods
+
+pytestmark = pytest.mark.unit
+
+VENUES = {"salle-exemple": make_venue()}
+
+
+def build(output: Path, *events: TimedEvent | PeriodEvent, error: str | None = None) -> None:
+    report = CollectionReport(
+        venue="salle-exemple", finished_at=datetime(2027, 1, 10, 3, tzinfo=UTC), error=error
+    )
+    build_site(
+        output,
+        venues=list(VENUES.values()),
+        events=events,
+        reports=[report],
+        now=datetime(2027, 1, 10, 5, 30, tzinfo=PARIS),
+    )
+
+
+def test_performances_of_the_same_day_are_grouped() -> None:
+    days = group_by_day(
+        [
+            make_timed_event(starts_at="2027-01-15T14:00:00+01:00"),
+            make_timed_event(starts_at="2027-01-15T20:30:00+01:00"),
+            make_timed_event(starts_at="2027-01-16T20:30:00+01:00"),
+        ],
+        VENUES,
+    )
+    assert [entry.when for entry in days[date(2027, 1, 15)]] == [["14:00", "20:30"]]
+    assert list(days) == [date(2027, 1, 15), date(2027, 1, 16)]
+
+
+def test_event_without_time_is_listed_on_its_day() -> None:
+    day = date(2027, 1, 15)
+    event = make_period_event(day, day)
+    assert [entry.when for entry in group_by_day([event], VENUES)[day]] == [[]]
+    assert list_periods([event], VENUES, day) == []
+
+
+@pytest.mark.parametrize(
+    ("today", "expected"),
+    [
+        (date(2027, 1, 10), "du 1er février 2027 au 3 mars 2027"),
+        (date(2027, 2, 10), "jusqu'au 3 mars 2027"),
+    ],
+    ids=["not started", "started"],
+)
+def test_period_is_described(today: date, expected: str) -> None:
+    event = make_period_event(date(2027, 2, 1), date(2027, 3, 3))
+    (entry,) = list_periods([event], VENUES, today)
+    assert entry.when == [expected]
+
+
+def test_agenda_page_shows_the_event(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event())
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "vendredi 15 janvier 2027" in page
+    assert '<a class="title" href="https://example.org/spectacle">Le Cid</a>' in page
+    assert "Salle Exemple · Théâtre" in page
+
+
+def test_title_cannot_inject_code(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event(title="<script>alert(1)</script>"))
+    assert "<script>alert" not in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_empty_agenda_can_be_built(tmp_path: Path) -> None:
+    build(tmp_path)
+    assert (tmp_path / "index.html").exists()
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [(None, "light ok"), ("HTTP 503", "light ko")],
+    ids=["green", "red"],
+)
+def test_status_page_shows_the_light(tmp_path: Path, error: str | None, expected: str) -> None:
+    build(tmp_path, error=error)
+    assert expected in (tmp_path / "etat.html").read_text(encoding="utf-8")
+
+
+def test_every_category_has_a_label() -> None:
+    assert set(CATEGORY_LABELS) == set(Category)
+
+
+def test_day_is_written_in_french() -> None:
+    assert format_day(date(2027, 3, 1)) == "lundi 1er mars 2027"

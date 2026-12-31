@@ -86,3 +86,10 @@ def test_update_stores_every_venue_even_when_one_is_down(
     with open_database(tmp_path / "agenda.db") as connection:
         assert len(read_events(connection, date(2027, 1, 1))) == 1
         assert [report.succeeded for report in read_reports(connection)] == [False, True]
+
+
+def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path: Path) -> None:
+    database, output = tmp_path / "agenda.db", tmp_path / "site"
+    result = runner.invoke(main, ["build", "--database", str(database), "--output", str(output)])
+    assert result.exit_code == 0, result.output
+    assert {path.name for path in output.iterdir()} == {"index.html", "etat.html"}
