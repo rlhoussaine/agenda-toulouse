@@ -8,7 +8,7 @@ from tests.ut.factories import make_period_event, make_timed_event, make_venue
 
 from agenda_toulouse.french import format_day
 from agenda_toulouse.models import PARIS, Category, CollectionReport, PeriodEvent, TimedEvent
-from agenda_toulouse.site import CATEGORY_LABELS, build_site, group_by_day, list_periods
+from agenda_toulouse.site import CATEGORY_LABELS, TABS, build_site, group_by_day, list_periods
 
 pytestmark = pytest.mark.unit
 
@@ -92,6 +92,18 @@ def test_status_page_shows_the_light(tmp_path: Path, error: str | None, expected
 
 def test_every_category_has_a_label() -> None:
     assert set(CATEGORY_LABELS) == set(Category)
+
+
+def test_every_category_is_in_one_tab() -> None:
+    assert sorted(category for tab in TABS.values() for category in tab) == sorted(Category)
+
+
+@pytest.mark.parametrize("category", Category)
+def test_every_category_has_a_picture(tmp_path: Path, category: Category) -> None:
+    build(tmp_path, make_timed_event(category=category))
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert f'<symbol id="{category}"' in page
+    assert f'<use href="#{category}"/>' in page
 
 
 def test_day_is_written_in_french() -> None:
