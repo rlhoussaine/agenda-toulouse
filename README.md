@@ -5,7 +5,8 @@ humour, expositions, festivals… Un seul site pour voir ce qui se passe chaque
 jour, avec des filtres par lieu et par catégorie.
 
 > **État du projet** : la collecte fonctionne pour plusieurs lieux, dont la liste est
-> dans `src/agenda_toulouse/collectors/`. Rien n'est encore stocké ni publié.
+> dans `src/agenda_toulouse/collectors/`. Les événements
+> sont stockés dans une base SQLite. Rien n'est encore publié.
 
 ## Fonctionnement prévu
 
@@ -41,7 +42,8 @@ The Python version is pinned in `.python-version` and the minimum uv version in
 
 ```bash
 uv run agenda_toulouse --help
-uv run agenda_toulouse collect theatre-sorano
+uv run agenda_toulouse collect theatre-sorano   # display one venue
+uv run agenda_toulouse update                   # collect all venues into agenda.db
 uv run agenda_toulouse --log-level DEBUG collect theatre-sorano
 ```
 

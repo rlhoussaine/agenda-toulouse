@@ -1,6 +1,7 @@
 """Unit tests for the command-line interface."""
 
 from datetime import date
+from pathlib import Path
 
 import httpx
 import pytest
@@ -13,6 +14,7 @@ from agenda_toulouse.cli import main
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import Collector
 from agenda_toulouse.models import Event
+from agenda_toulouse.storage import open_database, read_events, read_reports
 from agenda_toulouse.web import PoliteClient
 
 pytestmark = pytest.mark.unit
@@ -66,3 +68,21 @@ def test_unknown_venue_is_rejected(runner: CliRunner) -> None:
 def test_invalid_log_level_is_rejected(runner: CliRunner) -> None:
     result = runner.invoke(main, ["--log-level", "verbose", "collect", "theatre-sorano"])
     assert result.exit_code == 2
+
+
+def test_update_stores_every_venue_even_when_one_is_down(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def broken(_client: PoliteClient) -> list[Event]:
+        raise httpx.ConnectError("site en panne")
+
+    down = Collector(make_venue(slug="en-panne"), broken)
+    working = Collector(make_venue(), lambda _client: [make_timed_event()])
+    monkeypatch.setattr("agenda_toulouse.cli.COLLECTORS", {"a": down, "b": working})
+
+    result = runner.invoke(main, ["update", "--database", str(tmp_path / "agenda.db")])
+
+    assert result.exit_code == 0, result.output
+    with open_database(tmp_path / "agenda.db") as connection:
+        assert len(read_events(connection, date(2027, 1, 1))) == 1
+        assert [report.succeeded for report in read_reports(connection)] == [False, True]
