@@ -66,10 +66,10 @@ def read_events(
     page_number = 1
     total_pages = 1
     while page_number <= total_pages:
-        answer = client.get_json(
+        answer = client.get(
             website.rstrip("/") + API_PATH, {"per_page": PAGE_SIZE, "page": page_number}
         )
-        page = _ApiPage.model_validate(answer)
+        page = _ApiPage.model_validate(answer.json())
         for api_event in page.events:
             event_category = _find_category(api_event, category_by_genre or {}, category)
             for event in _convert(api_event, venue, event_category):
