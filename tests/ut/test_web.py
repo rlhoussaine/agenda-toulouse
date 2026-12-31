@@ -49,3 +49,25 @@ def test_robots_txt_is_downloaded_once() -> None:
         client.get("https://example.org/a")
         client.get("https://example.org/b")
     assert visited == ["/robots.txt", "/a", "/b"]
+
+
+@pytest.mark.parametrize(
+    ("url", "allowed"),
+    [("https://example.org/agenda", True), ("https://example.org/agenda?page=2", False)],
+)
+def test_star_in_robots_txt_is_understood(url: str, *, allowed: bool) -> None:
+    robots = httpx.Response(200, text="User-agent: *\nDisallow: /*?")
+    with client_for(robots) as client:
+        if allowed:
+            assert client.get(url).is_success
+        else:
+            with pytest.raises(RobotsForbiddenError):
+                client.get(url)
+
+
+def test_delay_asked_by_the_website_is_respected(monkeypatch: pytest.MonkeyPatch) -> None:
+    pauses: list[float] = []
+    monkeypatch.setattr("agenda_toulouse.web.time.sleep", pauses.append)
+    with client_for(httpx.Response(200, text="User-agent: *\nCrawl-delay: 5")) as client:
+        client.get("https://example.org/agenda")
+    assert pauses == [0, 5]
