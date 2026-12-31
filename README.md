@@ -26,6 +26,20 @@ d'origine) : ni textes de présentation, ni images.
 Le fond de la carte est dessiné à partir des données de l'IGN
 ([BD TOPO](https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0).
 
+## Mise en ligne
+
+Le site est mis à jour chaque nuit par `.github/workflows/nightly.yml`. Rien n'est en ligne
+tant que ces deux réglages du dépôt ne sont pas faits :
+
+1. **Settings > Pages > Source** : choisir « GitHub Actions ».
+2. **Settings > Secrets and variables > Actions > Variables** : créer `SITE_ONLINE`, avec la
+   valeur `true`.
+
+Pour ne pas attendre la nuit : **Actions > Nightly update > Run workflow**. Pour arrêter les
+mises à jour, supprimer `SITE_ONLINE` ; pour retirer le site, **Settings > Pages > Unpublish**.
+GitHub suspend les tâches planifiées d'un dépôt sans activité depuis 60 jours : il suffit alors
+de les réactiver dans l'onglet Actions.
+
 ## Installation
 
 ```bash

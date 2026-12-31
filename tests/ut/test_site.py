@@ -125,3 +125,11 @@ def test_map_page_of_a_venue_without_events(tmp_path: Path) -> None:
     build(tmp_path)
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
     assert "Rien d'annoncé pour le moment" in page
+
+
+def test_every_page_links_to_the_legal_notice(tmp_path: Path) -> None:
+    build(tmp_path)
+    for page in tmp_path.iterdir():
+        assert '<a href="mentions-legales.html">' in page.read_text(encoding="utf-8")
+    legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
+    assert "GitHub, Inc., 88 Colin P. Kelly Jr. St." in legal_notice
