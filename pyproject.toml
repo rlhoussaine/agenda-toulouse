@@ -1,0 +1,161 @@
+[build-system]
+# uv's own build backend: zero configuration for the src/ layout.
+# Switch to hatchling only if you need build hooks or a custom layout.
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "agenda_toulouse"
+version = "0.1.0"
+description = "Agenda des événements culturels de Toulouse."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+authors = [
+    { name = "Romain Lhoussaine", email = "239754797+rlhoussaine@users.noreply.github.com" },
+]
+keywords = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "click>=8.2",
+]
+
+[project.scripts]
+agenda_toulouse = "agenda_toulouse.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/rlhoussaine/agenda-toulouse"
+Repository = "https://github.com/rlhoussaine/agenda-toulouse"
+Issues = "https://github.com/rlhoussaine/agenda-toulouse/issues"
+Changelog = "https://github.com/rlhoussaine/agenda-toulouse/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "commitizen>=4.19",
+    "deptry>=0.25",
+    "pip-audit>=2.10",
+    "prek>=0.6",
+    "ruff>=0.17",
+    "ty>=1.0",
+]
+test = [
+    "hypothesis>=6.140",
+    "pytest>=9.2",
+    "pytest-cov>=7.0",
+]
+
+# ─── uv ──────────────────────────────────────────────────────────────────────
+[tool.uv]
+# uv minor versions may contain breaking changes: pin the oldest supported one.
+required-version = ">=0.13"
+# Supply-chain cooldown: ignore releases published less than 7 days ago, so a
+# compromised version can be yanked before it reaches the lockfile. Exempt a
+# package for an urgent security fix with `exclude-newer-package`.
+exclude-newer = "7 days"
+default-groups = ["dev", "test"]
+
+# ─── Ruff ────────────────────────────────────────────────────────────────────
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "D",     # pydocstyle
+    "B",     # flake8-bugbear
+    "SIM",   # flake8-simplify
+    "RUF",   # ruff-specific
+    "S",     # flake8-bandit
+    "PT",    # flake8-pytest-style
+    "PERF",  # perflint
+    "PTH",   # use pathlib
+    "TC",    # type-checking imports
+    "RET",   # return statements
+    "C4",    # comprehensions
+    "ARG",   # unused arguments
+    "T20",   # no print(): use logging
+    "LOG",   # flake8-logging
+    "G",     # logging format (lazy % interpolation)
+]
+ignore = [
+    "D100",  # missing docstring in public module
+    "D104",  # missing docstring in public package
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+docstring-code-format = true
+docstring-code-line-length = 80
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S603", "ARG001", "D"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agenda_toulouse"]
+
+# ─── ty ──────────────────────────────────────────────────────────────────────
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.terminal]
+error-on-warning = true
+
+# ─── deptry ──────────────────────────────────────────────────────────────────
+[tool.deptry]
+known_first_party = ["agenda_toulouse"]
+
+# ─── Pytest ──────────────────────────────────────────────────────────────────
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--import-mode=importlib"]
+# strict_config, strict_markers, strict_parametrization_ids, strict_xfail.
+strict = true
+# Any warning is a defect: fail fast instead of letting it rot.
+filterwarnings = ["error"]
+markers = [
+    "unit: unit tests",
+    "integration: integration tests",
+]
+
+[tool.coverage.run]
+source = ["agenda_toulouse"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 80
+exclude_also = [
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+
+# ─── Commitizen (Conventional Commits) ───────────────────────────────────────
+[tool.commitizen]
+name = "cz_conventional_commits"
+# `just bump` bumps pyproject.toml + uv.lock, updates CHANGELOG.md and creates
+# the `vX.Y.Z` tag; pushing it triggers the release pipeline.
+version_provider = "uv"
+tag_format = "v$version"
+update_changelog_on_bump = true
+major_version_zero = true

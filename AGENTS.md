@@ -1,0 +1,64 @@
+# AGENTS.md — Guidelines for AI assistants
+
+This file helps AI assistants (GitHub Copilot, Cursor, Claude, and similar tools)
+follow this project's conventions.
+
+## Project layout
+
+- Source code lives in `src/agenda_toulouse/`
+- Tests live in `tests/ut/` (unit) and `tests/it/` (integration)
+- Do not create new root-level files except standard configuration files
+
+## Code style
+
+- Formatter: **Ruff** (`uv run ruff format`)
+- Linter: **Ruff** (`uv run ruff check`)
+- Type checker: **ty** (`uv run ty check`, sources and tests)
+- Line length: 100 characters
+- All public functions must have type hints and docstrings
+- Never use `print()`: get a logger with `logging.getLogger(__name__)` and use
+  lazy `%` formatting (`logger.info("Read %d tiles", n)`). Only entry points
+  call `configure_logging()` (see `src/agenda_toulouse/logging_config.py`).
+
+## Git conventions
+
+This project follows **Conventional Commits** (enforced by a commit-msg hook
+managed by prek). Versions are bumped with `just bump` (commitizen), never by hand:
+- `feat:` new feature
+- `fix:` bug fix
+- `docs:` documentation only
+- `refactor:` refactor without behavior change
+- `test:` add or change tests
+- `chore:` maintenance (deps, CI, etc.)
+
+## Dependencies
+
+- Package manager: **uv** — the toolchain version is constrained by
+  `[tool.uv] required-version` and the Python version by `.python-version`
+- Add a runtime dependency: `uv add <package>`
+- Add a dev dependency: `uv add --group dev <package>` (tests: `--group test`)
+- Do not edit `pyproject.toml` by hand for dependency entries, and always
+  commit `uv.lock`
+- Releases younger than 7 days are ignored (`exclude-newer` cooldown): do not
+  remove it to get a brand-new version; exempt one package with
+  `exclude-newer-package` only for an urgent security fix
+
+## Tests
+
+- Run all tests with the coverage gate: `just test`
+- Unit tests only: `just test-ut`
+- Every new feature must have a matching unit test
+- Warnings are errors (`filterwarnings = ["error"]`) and `xfail` is strict:
+  fix the cause, do not silence it
+
+## Task runner
+
+This project uses **Just** (`just --list` shows every recipe):
+
+- Install: `just install`
+- Test: `just test` (pass args: `just test -k pattern`)
+- Auto-fix format/lint: `just lint`
+- Verify like CI, without modifying files: `just check`
+- Security audit: `just audit`
+
+DO NOT run Python commands directly (`python -m pytest`, etc.). Always use `uv run` or the task runner recipes.

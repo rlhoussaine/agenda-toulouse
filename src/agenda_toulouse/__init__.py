@@ -1,0 +1,6 @@
+"""Agenda Toulouse."""
+
+from importlib.metadata import version
+
+# Single source of truth: the version declared in pyproject.toml.
+__version__ = version(__name__)
