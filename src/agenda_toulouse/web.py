@@ -2,15 +2,18 @@
 
 It keeps the collection polite, whatever the collector does: robots.txt is
 respected, the robot identifies itself, and requests are spaced out.
+
+robots.txt is read by Protego: the parser of Python ignores the ``*`` inside rules,
+so it would allow pages that some websites forbid.
 """
 
 import logging
 import time
 from types import TracebackType
 from typing import Self
-from urllib.robotparser import RobotFileParser
 
 import httpx
+from protego import Protego
 
 logger = logging.getLogger(__name__)
 
@@ -38,11 +41,12 @@ class PoliteClient:
         """Prepare the client.
 
         Args:
-            delay: Pause before each request, in seconds.
+            delay: Pause before each request, in seconds. A website can ask for
+                a longer one in its robots.txt.
             transport: Replaces the network in tests.
         """
         self._delay = delay
-        self._robots: dict[str, RobotFileParser] = {}
+        self._robots: dict[str, Protego] = {}
         self._client = httpx.Client(
             headers={"User-Agent": USER_AGENT},
             timeout=TIMEOUT_SECONDS,
@@ -78,29 +82,29 @@ class PoliteClient:
             httpx.HTTPError: If the website cannot be reached or answers an error.
         """
         full_url = httpx.URL(url, params=params) if params else httpx.URL(url)
-        if not self._robots_for(full_url).can_fetch(USER_AGENT, str(full_url)):
+        robots = self._robots_for(full_url)
+        if not robots.can_fetch(str(full_url), USER_AGENT):
             msg = f"robots.txt forbids {full_url}"
             raise RobotsForbiddenError(msg)
-        response = self._get(full_url)
+        response = self._get(full_url, robots.crawl_delay(USER_AGENT))
         response.raise_for_status()
         return response
 
-    def _get(self, url: httpx.URL) -> httpx.Response:
-        time.sleep(self._delay)
+    def _get(self, url: httpx.URL, asked_delay: float | None = None) -> httpx.Response:
+        time.sleep(max(self._delay, asked_delay or 0))
         logger.debug("GET %s", url)
         return self._client.get(url)
 
-    def _robots_for(self, url: httpx.URL) -> RobotFileParser:
+    def _robots_for(self, url: httpx.URL) -> Protego:
         """Return the rules of a website, downloaded once."""
         if url.host not in self._robots:
             response = self._get(url.copy_with(raw_path=b"/robots.txt"))
-            rules = RobotFileParser()
             if response.is_client_error:
                 # No robots.txt: the website sets no restriction.
-                rules.parse([])
+                rules = ""
             else:
                 # A server error stops here: without the rules, we do not collect.
                 response.raise_for_status()
-                rules.parse(response.text.splitlines())
-            self._robots[url.host] = rules
+                rules = response.text
+            self._robots[url.host] = Protego.parse(rules)
         return self._robots[url.host]
