@@ -1,8 +1,12 @@
 """One file per venue. To add a venue, write its file and list it here."""
 
 from agenda_toulouse.collectors import (
+    abc,
+    american_cosmograph,
     augustins,
     capitole,
+    cinematheque,
+    cratere,
     metronum,
     museum,
     nougaro,
@@ -25,5 +29,9 @@ COLLECTORS: dict[str, Collector] = {
         museum.COLLECTOR,
         quai_des_savoirs.COLLECTOR,
         nougaro.COLLECTOR,
+        abc.COLLECTOR,
+        american_cosmograph.COLLECTOR,
+        cratere.COLLECTOR,
+        cinematheque.COLLECTOR,
     )
 }
