@@ -10,10 +10,10 @@ pytestmark = pytest.mark.integration
 
 def test_python_m_runs() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "agenda_toulouse", "hello"],
+        [sys.executable, "-m", "agenda_toulouse", "--help"],
         capture_output=True,
         check=True,
         text=True,
         timeout=60,
     )
-    assert "Hello World, from Agenda Toulouse!" in result.stdout
+    assert "collect" in result.stdout
