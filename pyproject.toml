@@ -1,7 +1,7 @@
 [build-system]
 # uv's own build backend: zero configuration for the src/ layout.
 # Switch to hatchling only if you need build hooks or a custom layout.
-requires = ["uv_build>=0.13,<0.14"]
+requires = ["uv_build>=0.13,<0.15"]
 build-backend = "uv_build"
 
 [project]
