@@ -10,12 +10,13 @@ jour, avec des filtres par lieu et par catégorie.
 
 Chaque nuit, une GitHub Action exécute la chaîne suivante :
 
-1. **Collecte** : un fichier Python par source (agenda ouvert ou site d'une salle).
+1. **Collecte** : un fichier Python par établissement, qui lit l'agenda à la
+   source, sur le site de l'institution elle-même et non chez un agrégateur.
 2. **Normalisation** : tous les événements sont ramenés au même format, et les
    doublons entre sources sont fusionnés.
 3. **Stockage** : une base SQLite.
 4. **Publication** : un site statique sur GitHub Pages, avec l'agenda, une carte
-   des lieux et une page « État du site » (un feu vert ou rouge par source).
+   des lieux et une page « État du site » (un feu vert ou rouge par établissement).
 
 Seuls des faits sont conservés (titre, dates, lieu, lien vers le site
 d'origine) : ni textes de présentation, ni images.
