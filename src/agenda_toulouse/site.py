@@ -1,8 +1,9 @@
-"""Generation of the website: three HTML files, without any server.
+"""Generation of the website: four HTML files, without any server.
 
 * ``index.html``: the agenda, day by day, with filters.
 * ``lieux.html``: the map and the list of the venues.
 * ``etat.html``: the status page, with a green or red light per venue.
+* ``mentions-legales.html``: the legal notice.
 
 This module prepares the data, the templates only display it.
 """
@@ -115,6 +116,7 @@ def build_site(
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
         },
+        "mentions-legales.html": {},
     }
     output.mkdir(parents=True, exist_ok=True)
     for name, content in pages.items():

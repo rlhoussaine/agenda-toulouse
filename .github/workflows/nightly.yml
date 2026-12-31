@@ -1,0 +1,79 @@
+name: Nightly update
+
+# Every night: collect the agenda of all venues, generate the website and put it
+# online with GitHub Pages.
+#
+# Nothing is put online until the repository variable SITE_ONLINE is "true"
+# (Settings > Secrets and variables > Actions > Variables). Before that, a run
+# started by hand only checks that the collection works from GitHub.
+on:
+  schedule:
+    - cron: '17 2 * * *' # 3:17 in Toulouse in winter, 4:17 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Collect & build
+    if: vars.SITE_ONLINE == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --no-default-groups
+
+      # The database is online with the website. It keeps the events of the venues
+      # that cannot be read tonight.
+      - name: Get the database of the last run
+        if: vars.SITE_ONLINE == 'true'
+        run: |
+          curl --fail --silent --show-error --location --output agenda.db "$SITE/agenda.db" \
+            || { rm -f agenda.db; echo "::warning::No database online, starting from scratch"; }
+
+      - name: Collect
+        run: uv run --no-sync agenda_toulouse update
+
+      - name: Generate the website
+        run: |
+          uv run --no-sync agenda_toulouse build
+          cp agenda.db site/
+
+      - name: Prepare the website for GitHub Pages
+        if: vars.SITE_ONLINE == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    name: Put online
+    needs: build
+    if: vars.SITE_ONLINE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write # proves to GitHub Pages where the website comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
