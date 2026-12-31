@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Testing / tooling caches
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+
+# Release artifacts
+sbom.cdx.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs
+site/
+
+# Notebooks
+.ipynb_checkpoints/

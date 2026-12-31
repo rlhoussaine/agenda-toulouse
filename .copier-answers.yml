@@ -1,0 +1,18 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.3.1-2-gb2bb686
+_src_path: gh:rlhoussaine/python-template
+author: Romain Lhoussaine
+ci_provider: github
+email: 239754797+rlhoussaine@users.noreply.github.com
+license: MIT
+project_description: Agenda des théâtres et opéras de Toulouse.
+project_name: Agenda Toulouse
+project_slug: agenda_toulouse
+publish_package: false
+python_version: '3.13'
+repository_host: github.com
+repository_namespace: rlhoussaine
+use_cli: true
+use_data: false
+use_docker: false
+use_docs: false

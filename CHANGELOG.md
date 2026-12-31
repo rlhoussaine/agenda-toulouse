@@ -1,0 +1,8 @@
+# Changelog
+
+All notable changes to **Agenda Toulouse** are documented in this file.
+The format follows [Conventional Commits](https://www.conventionalcommits.org/)
+and the project adheres to [Semantic Versioning](https://semver.org/).
+
+This file is maintained by [commitizen](https://commitizen-tools.github.io/commitizen/)
+(`just bump`): do not edit released sections manually.
