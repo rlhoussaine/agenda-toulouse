@@ -1,12 +1,12 @@
 """Unit tests for the dates in French."""
 
-from datetime import date
+from datetime import date, time
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from agenda_toulouse.french import format_date, format_day, parse_date
+from agenda_toulouse.french import format_date, format_day, parse_date, read_days, read_hour
 
 pytestmark = pytest.mark.unit
 
@@ -35,3 +35,43 @@ def test_parse_date_reads_short_months(text: str, expected: date) -> None:
 def test_parse_date_refuses_other_texts(text: str) -> None:
     with pytest.raises(ValueError):  # noqa: PT011
         parse_date(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Le jeudi 31 décembre 2026 à 21h", ["2026-12-31"]),
+        ("Du 1er au 3 mai 2027 de 11h à 17h", ["2027-05-01", "2027-05-02", "2027-05-03"]),
+        ("Les mercredis 27 janvier et 03 février 2027 à 10h", ["2027-01-27", "2027-02-03"]),
+        ("Du 31 décembre au 1er janvier 2027", ["2026-12-31", "2027-01-01"]),
+        ("Du 31 décembre 2026 au 1er janvier 2027", ["2026-12-31", "2027-01-01"]),
+        (
+            "Du mercredi 13 au samedi 23 janvier 2027 – Les mercredis et samedis",
+            ["2027-01-13", "2027-01-16", "2027-01-20", "2027-01-23"],
+        ),
+        (
+            "Du 5 au 6 et du 12 au 13 mars 2027",
+            ["2027-03-05", "2027-03-06", "2027-03-12", "2027-03-13"],
+        ),
+    ],
+)
+def test_read_days(text: str, expected: list[str]) -> None:
+    assert [day.isoformat() for day in read_days(text)] == expected
+
+
+@pytest.mark.parametrize("text", ["", "Prochainement", "Le 12 mars", "Le 12", "à 21h"])
+def test_read_days_refuses_a_sentence_without_a_full_date(text: str) -> None:
+    with pytest.raises(ValueError):  # noqa: PT011
+        read_days(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Le jeudi 31 décembre 2026 à 21h", time(21)),
+        ("Mercredi 6 janvier 2027 de 15h30 à 17h", time(15, 30)),
+        ("Du 14 janvier au 3 février 2027", None),
+    ],
+)
+def test_read_hour(text: str, expected: time | None) -> None:
+    assert read_hour(text) == expected
