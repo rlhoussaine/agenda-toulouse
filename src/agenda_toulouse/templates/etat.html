@@ -17,7 +17,7 @@ li { padding-block: 12px; border-bottom: 1px solid var(--line); }
 {% for venue, report in rows %}
 <li>
   <span class="light {{ 'ok' if report.succeeded else 'ko' }}"></span>
-  <a href="{{ venue.website }}">{{ venue.name }}</a><br>
+  <a href="{{ venue.website }}" target="_blank">{{ venue.name }}</a><br>
   <span class="detail">
   {% if report.succeeded %}
   Fonctionne. {{ report.event_count }} événements lus le

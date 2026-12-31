@@ -66,7 +66,9 @@ def test_agenda_page_shows_the_event(tmp_path: Path) -> None:
     build(tmp_path, make_timed_event())
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "vendredi 15 janvier 2027" in page
-    assert '<a class="title" href="https://example.org/spectacle">Le Cid</a>' in page
+    assert (
+        '<a class="title" href="https://example.org/spectacle" target="_blank">Le Cid</a>' in page
+    )
     assert "Salle Exemple · Théâtre" in page
 
 

@@ -72,7 +72,7 @@ li .mark { position: static; translate: none; }
 <li id="{{ venue.slug }}">
   <span class="mark" aria-hidden="true">{{ loop.index }}</span>
   <div>
-    <a href="{{ venue.website }}">{{ venue.name }}</a><br>
+    <a href="{{ venue.website }}" target="_blank">{{ venue.name }}</a><br>
     <span class="address">{{ venue.address }}</span><br>
     {% if count %}
     <a href="index.html#{{ venue.slug }}">{{ count }} événement{{ "s" if count > 1 }} à venir</a>
