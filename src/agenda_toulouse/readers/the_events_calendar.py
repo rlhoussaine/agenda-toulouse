@@ -6,6 +6,7 @@ today onwards.
 """
 
 import html
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 
 from pydantic import BaseModel
@@ -17,6 +18,11 @@ API_PATH = "/wp-json/tribe/events/v1/events"
 PAGE_SIZE = 50
 
 
+class _CustomField(BaseModel):
+    label: str
+    value: str
+
+
 class _ApiEvent(BaseModel):
     """The fields we need from the API. The other ones are ignored."""
 
@@ -26,6 +32,8 @@ class _ApiEvent(BaseModel):
     # Local time in Toulouse, without time zone: "2027-01-07 20:00:00".
     start_date: datetime
     end_date: datetime
+    # The API returns an empty list, instead of a dictionary, when there is none.
+    custom_fields: dict[str, _CustomField] | list[_CustomField] = {}
 
 
 class _ApiPage(BaseModel):
@@ -34,7 +42,12 @@ class _ApiPage(BaseModel):
 
 
 def read_events(
-    client: PoliteClient, website: str, *, venue: str, category: Category
+    client: PoliteClient,
+    website: str,
+    *,
+    venue: str,
+    category: Category,
+    category_by_genre: Mapping[str, Category] | None = None,
 ) -> list[Event]:
     """Read all upcoming events of a website.
 
@@ -42,7 +55,9 @@ def read_events(
         client: HTTP client.
         website: Root of the website, such as ``https://example.org``.
         venue: Slug of the venue.
-        category: Category given to every event.
+        category: Category given to the events by default.
+        category_by_genre: Other categories, for events whose "Genre" field
+            contains the given text.
 
     Returns:
         The events, without duplicates.
@@ -56,13 +71,27 @@ def read_events(
         )
         page = _ApiPage.model_validate(answer)
         for api_event in page.events:
-            for event in _convert(api_event, venue, category):
+            event_category = _find_category(api_event, category_by_genre or {}, category)
+            for event in _convert(api_event, venue, event_category):
                 # The same performance can be announced twice: keep the last one.
                 start = event.starts_at if isinstance(event, TimedEvent) else event.first_day
                 events[event.title, start] = event
         total_pages = page.total_pages
         page_number += 1
     return list(events.values())
+
+
+def _find_category(
+    api_event: _ApiEvent, category_by_genre: Mapping[str, Category], default: Category
+) -> Category:
+    """Return the category matching the "Genre" field, or the default one."""
+    fields = api_event.custom_fields
+    values = fields.values() if isinstance(fields, dict) else fields
+    genre = " ".join(field.value for field in values if field.label == "Genre")
+    for text, category in category_by_genre.items():
+        if text in genre:
+            return category
+    return default
 
 
 def _convert(
