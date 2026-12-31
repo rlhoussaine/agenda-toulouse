@@ -1,6 +1,7 @@
 """Dates in French, without depending on the languages installed on the computer."""
 
-from datetime import date
+import re
+from datetime import date, time, timedelta
 
 DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MONTHS = [
@@ -44,3 +45,60 @@ def parse_date(text: str) -> date:
         if name == month or (month.endswith(".") and name.startswith(month.removesuffix(".")))
     ]
     return date(int(year), month_number, int(number.removesuffix("er")))
+
+
+# "11h" is a time, not a day.
+_DATE_WORD = re.compile(rf"\b(20\d\d|\d{{1,2}}|au|{'|'.join(MONTHS)})(?:er)?\b")
+# "Les mercredis" means every Wednesday, unlike "le mercredi".
+_EVERY_WEEKDAY = re.compile(rf"\b({'|'.join(DAYS)})s\b")
+_HOUR = re.compile(r"\b(?:à|de) (\d{1,2})h(\d{2})?")
+
+
+def read_days(text: str) -> list[date]:
+    """Read all the days of a sentence, in chronological order.
+
+    Examples of sentences::
+
+        Le jeudi 31 décembre 2026 à 21h
+        Du jeudi 07 au samedi 09 janvier 2027
+        Les mercredis 27 janvier et 03 février 2027
+        Du mercredi 13 au samedi 23 janvier 2027 – Les mercredis et samedis
+
+    The month and the year are often written once, after several days. So the
+    sentence is read from the end: the last month and year seen are the right ones.
+
+    Raises:
+        ValueError: If the sentence has no day, or a day without month or year.
+    """
+    days: list[date] = []
+    month = year = 0
+    range_end: date | None = None
+    for word in reversed(_DATE_WORD.findall(text.lower())):
+        if word == "au":
+            range_end = days[-1] if days else None
+        elif word in MONTHS:
+            number = MONTHS.index(word) + 1
+            # "Du 28 décembre au 3 janvier 2027" starts the year before.
+            if month and number > month:
+                year -= 1
+            month = number
+        elif len(word) == len("2027"):
+            year, month = int(word), 0
+        else:
+            day = date(year, month, int(word))
+            days.append(day)
+            if range_end is not None:
+                days += [day + timedelta(n) for n in range(1, (range_end - day).days)]
+                range_end = None
+    weekdays = {DAYS.index(name) for name in _EVERY_WEEKDAY.findall(text.lower())}
+    kept = sorted(day for day in days if not weekdays or day.weekday() in weekdays)
+    if not kept:
+        msg = f"No day found in {text!r}"
+        raise ValueError(msg)
+    return kept
+
+
+def read_hour(text: str) -> time | None:
+    """Read the first time of a sentence, such as "à 21h" or "de 15h30 à 17h"."""
+    match = _HOUR.search(text)
+    return time(int(match[1]), int(match[2] or 0)) if match else None
