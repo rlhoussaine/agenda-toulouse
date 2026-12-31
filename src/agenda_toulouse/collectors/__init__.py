@@ -1,4 +1,7 @@
-"""One file per venue. To add a venue, write its file and list it here."""
+"""One file per venue, or per website for the libraries.
+
+To add a venue, write its file and list it here.
+"""
 
 from agenda_toulouse.collectors import (
     abattoirs,
@@ -16,6 +19,7 @@ from agenda_toulouse.collectors import (
     cratere,
     fil_a_plomb,
     garonne,
+    libraries,
     metronum,
     museum,
     nougaro,
@@ -57,5 +61,6 @@ COLLECTORS: dict[str, Collector] = {
         fil_a_plomb.COLLECTOR,
         chien_blanc.COLLECTOR,
         pont_neuf.COLLECTOR,
+        *libraries.COLLECTORS,
     )
 }
