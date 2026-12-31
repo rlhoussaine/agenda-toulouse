@@ -1,21 +1,24 @@
-"""Generation of the website: two HTML files, without any server.
+"""Generation of the website: three HTML files, without any server.
 
 * ``index.html``: the agenda, day by day, with filters.
+* ``lieux.html``: the map and the list of the venues.
 * ``etat.html``: the status page, with a green or red light per venue.
 
 This module prepares the data, the templates only display it.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from itertools import chain
 from pathlib import Path
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 
 from agenda_toulouse.french import format_date, format_day
 from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
+from agenda_toulouse.venue_map import draw_maps
 
 CATEGORY_LABELS = {
     Category.THEATRE: "Théâtre",
@@ -74,7 +77,7 @@ def build_site(
 
     Args:
         output: Directory of the website, created if needed.
-        venues: All venues.
+        venues: All venues, in the order of the lists.
         events: Upcoming events, in chronological order.
         reports: Last collection of each venue.
         now: Time of the generation, displayed on the pages.
@@ -93,13 +96,21 @@ def build_site(
         "labels": CATEGORY_LABELS,
         "generated": f"{format_day(now.date())} à {now:%H:%M}",
     }
+    days = group_by_day(events, venue_by_slug)
+    periods = list_periods(events, venue_by_slug, now.date())
+    lines = [*chain.from_iterable(days.values()), *periods]
+    line_count = Counter(entry.venue.slug for entry in lines)
     pages = {
         "index.html": {
-            "days": group_by_day(events, venue_by_slug),
-            "periods": list_periods(events, venue_by_slug, now.date()),
+            "days": days,
+            "periods": periods,
             "venues": venues,
             "tabs": TABS,
             "tab_by_category": TAB_BY_CATEGORY,
+        },
+        "lieux.html": {
+            "maps": draw_maps(venues),
+            "rows": [(venue, line_count[venue.slug]) for venue in venues],
         },
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
