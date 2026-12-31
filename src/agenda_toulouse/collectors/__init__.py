@@ -5,6 +5,7 @@ from agenda_toulouse.collectors import (
     capitole,
     metronum,
     museum,
+    nougaro,
     pave,
     quai_des_savoirs,
     saint_raymond,
@@ -23,5 +24,6 @@ COLLECTORS: dict[str, Collector] = {
         saint_raymond.COLLECTOR,
         museum.COLLECTOR,
         quai_des_savoirs.COLLECTOR,
+        nougaro.COLLECTOR,
     )
 }
