@@ -108,3 +108,18 @@ def test_every_category_has_a_picture(tmp_path: Path, category: Category) -> Non
 
 def test_day_is_written_in_french() -> None:
     assert format_day(date(2027, 3, 1)) == "lundi 1er mars 2027"
+
+
+def test_map_page_lists_the_venues(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event(), make_timed_event(starts_at="2027-01-16T20:30:00+01:00"))
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert '<li id="salle-exemple">' in page
+    assert '<a href="#salle-exemple" title="Salle Exemple"' in page
+    assert '<a href="index.html#salle-exemple">2 événements à venir</a>' in page
+    assert '<path id="water"' in page
+
+
+def test_map_page_of_a_venue_without_events(tmp_path: Path) -> None:
+    build(tmp_path)
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert "Rien d'annoncé pour le moment" in page

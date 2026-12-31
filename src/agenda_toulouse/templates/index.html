@@ -2,9 +2,11 @@
 {% block title %}Agenda Toulouse{% endblock %}
 {% block description %}Théâtre, opéra, concerts, expositions, visites : ce qui se passe chaque jour à Toulouse.{% endblock %}
 {% block intro %}
-<p>Théâtre, opéra, concerts, expositions, visites : ce qui se passe à Toulouse, jour par jour.</p>
+<p>Théâtre, opéra, concerts, expositions, visites : ce qui se passe à Toulouse, jour par jour.
+<a class="map-link" href="lieux.html">Voir la carte des lieux</a></p>
 {% endblock %}
 {% block style %}
+header .map-link { text-decoration: underline; }
 #tools { position: sticky; top: 0; z-index: 1; background: var(--page); border-bottom: 1px solid var(--line); }
 #tabs { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; padding-top: 8px; }
 #tabs button {
@@ -262,7 +264,10 @@ data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug
   }
   get("tools").hidden = get("filters").hidden = false;
   showDays();
-  choose(today);
+  // The map links to the events of a venue: "index.html#theatre-sorano".
+  const venue = location.hash.slice(1);
+  if ([...get("venue").options].some((option) => option.value === venue)) get("venue").value = venue;
+  choose(get("venue").value ? "" : today);
 }
 </script>
 {% endblock %}

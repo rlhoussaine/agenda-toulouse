@@ -92,4 +92,16 @@ def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path:
     database, output = tmp_path / "agenda.db", tmp_path / "site"
     result = runner.invoke(main, ["build", "--database", str(database), "--output", str(output)])
     assert result.exit_code == 0, result.output
-    assert {path.name for path in output.iterdir()} == {"index.html", "etat.html"}
+    assert {path.name for path in output.iterdir()} == {"index.html", "lieux.html", "etat.html"}
+
+
+def test_basemap_is_written(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("agenda_toulouse.cli.BASEMAP", tmp_path / "basemap.svg")
+    monkeypatch.setattr("agenda_toulouse.cli.draw_basemap", lambda _client: "<path/>")
+
+    result = runner.invoke(main, ["basemap"])
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "basemap.svg").read_text(encoding="utf-8") == "<path/>"

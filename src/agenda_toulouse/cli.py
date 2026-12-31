@@ -5,7 +5,9 @@ from datetime import datetime
 from pathlib import Path
 
 import click
+import httpx
 
+from agenda_toulouse.basemap import draw_basemap
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import run
 from agenda_toulouse.logging_config import configure_logging
@@ -22,6 +24,7 @@ from agenda_toulouse.web import PoliteClient
 
 logger = logging.getLogger(__name__)
 
+BASEMAP = Path(__file__).parent / "templates" / "basemap.svg"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
 
@@ -98,6 +101,17 @@ def build(database: Path, output: Path) -> None:
             now=now,
         )
     logger.info("Website written in %s", output)
+
+
+@main.command()
+def basemap() -> None:
+    """Draw again the background of the map, from the open data of IGN.
+
+    Only useful if the streets change or if the drawing must show something else.
+    """
+    with httpx.Client(timeout=60) as client:
+        BASEMAP.write_text(draw_basemap(client), encoding="utf-8")
+    logger.info("Background of the map written in %s", BASEMAP)
 
 
 def _when(event: Event) -> str:
