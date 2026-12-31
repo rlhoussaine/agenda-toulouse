@@ -33,10 +33,10 @@ dependencies = [
 agenda_toulouse = "agenda_toulouse.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/rlhoussaine/agenda_toulouse"
-Repository = "https://github.com/rlhoussaine/agenda_toulouse"
-Issues = "https://github.com/rlhoussaine/agenda_toulouse/issues"
-Changelog = "https://github.com/rlhoussaine/agenda_toulouse/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/rlhoussaine/agenda-toulouse"
+Repository = "https://github.com/rlhoussaine/agenda-toulouse"
+Issues = "https://github.com/rlhoussaine/agenda-toulouse/issues"
+Changelog = "https://github.com/rlhoussaine/agenda-toulouse/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [

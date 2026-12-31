@@ -1,6 +1,21 @@
 # Agenda Toulouse
 
-Agenda des théâtres et opéras de Toulouse.
+Agenda des théâtres et opéras de Toulouse : une seule page web qui regroupe les
+séances des salles du centre-ville, jour par jour, avec un filtre par salle.
+
+> **État du projet** : squelette seulement. Aucune salle n'est encore collectée.
+
+## Fonctionnement prévu
+
+Chaque nuit, une GitHub Action exécute la chaîne suivante :
+
+1. **Collecte** : un fichier Python par salle lit son agenda (API ou page web).
+2. **Normalisation** : toutes les séances sont ramenées au même format.
+3. **Stockage** : une base SQLite, avec une ligne par séance.
+4. **Publication** : une page statique sur GitHub Pages.
+
+Seuls des faits sont conservés (titre, date, salle, lien vers le site de la
+salle) : ni textes de présentation, ni images.
 
 ## Installation
 
@@ -9,8 +24,8 @@ Agenda des théâtres et opéras de Toulouse.
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Clone and install
-git clone https://github.com/rlhoussaine/agenda_toulouse.git
-cd agenda_toulouse
+git clone https://github.com/rlhoussaine/agenda-toulouse.git
+cd agenda-toulouse
 uv sync --all-groups
 ```
 

@@ -6,7 +6,7 @@ If you discover a security vulnerability, please report it responsibly.
 
 **Do NOT open a public issue.**
 
-Instead, send an email to [239754797+rlhoussaine@users.noreply.github.com](mailto:239754797+rlhoussaine@users.noreply.github.com) with:
+Instead, use [GitHub private vulnerability reporting](https://github.com/rlhoussaine/agenda-toulouse/security/advisories/new) with:
 
 - A description of the vulnerability
 - Steps to reproduce the issue
