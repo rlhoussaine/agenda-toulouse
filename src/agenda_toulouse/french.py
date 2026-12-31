@@ -31,10 +31,16 @@ def format_day(day: date) -> str:
 
 
 def parse_date(text: str) -> date:
-    """Read a date such as "lundi 1er mars 2027" or "1 mars 2027".
+    """Read a date such as "lundi 1er mars 2027", "1 mars 2027" or "10 janv. 2027".
 
     Raises:
         ValueError: If the text is not such a date.
     """
     *_, number, month, year = text.lower().split()
-    return date(int(year), MONTHS.index(month) + 1, int(number.removesuffix("er")))
+    # A month cut short is only accepted if a single month starts that way.
+    [month_number] = [
+        position
+        for position, name in enumerate(MONTHS, start=1)
+        if name == month or (month.endswith(".") and name.startswith(month.removesuffix(".")))
+    ]
+    return date(int(year), month_number, int(number.removesuffix("er")))
