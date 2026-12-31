@@ -32,6 +32,22 @@ CATEGORY_LABELS = {
     Category.OTHER: "Autre",
 }
 
+# Tabs at the top of the agenda, in this order. Few and familiar names.
+TABS = {
+    "Cinéma": [Category.CINEMA],
+    "Théâtre et humour": [Category.THEATRE, Category.COMEDY],
+    "Concerts": [Category.CONCERT],
+    "Opéra et danse": [Category.OPERA, Category.DANCE],
+    "Musées et visites": [
+        Category.EXHIBITION,
+        Category.VISIT,
+        Category.WORKSHOP,
+        Category.TALK,
+    ],
+    "Festivals et autres": [Category.FESTIVAL, Category.OTHER],
+}
+TAB_BY_CATEGORY = {category: tab for tab, categories in TABS.items() for category in categories}
+
 
 @dataclass
 class Entry:
@@ -77,13 +93,13 @@ def build_site(
         "labels": CATEGORY_LABELS,
         "generated": f"{format_day(now.date())} à {now:%H:%M}",
     }
-    used = {event.category for event in events}
     pages = {
         "index.html": {
             "days": group_by_day(events, venue_by_slug),
             "periods": list_periods(events, venue_by_slug, now.date()),
             "venues": venues,
-            "categories": [category for category in Category if category in used],
+            "tabs": TABS,
+            "tab_by_category": TAB_BY_CATEGORY,
         },
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
