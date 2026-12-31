@@ -4,7 +4,7 @@ Agenda des événements culturels de Toulouse : théâtre, opéra, concerts, dan
 humour, expositions, festivals… Un seul site pour voir ce qui se passe chaque
 jour, avec des filtres par lieu et par catégorie.
 
-> **État du projet** : squelette seulement. Aucun événement n'est encore collecté.
+> **État du projet** : le Théâtre Sorano est collecté. Rien n'est encore stocké ni publié.
 
 ## Fonctionnement prévu
 
@@ -40,8 +40,8 @@ The Python version is pinned in `.python-version` and the minimum uv version in
 
 ```bash
 uv run agenda_toulouse --help
-uv run agenda_toulouse hello Ada
-uv run agenda_toulouse --log-level DEBUG hello
+uv run agenda_toulouse collect theatre-sorano
+uv run agenda_toulouse --log-level DEBUG collect theatre-sorano
 ```
 
 ## Development

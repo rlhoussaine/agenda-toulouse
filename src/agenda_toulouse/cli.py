@@ -4,7 +4,11 @@ import logging
 
 import click
 
+from agenda_toulouse.collectors import COLLECTORS
+from agenda_toulouse.collectors.base import run
 from agenda_toulouse.logging_config import configure_logging
+from agenda_toulouse.models import Event, PeriodEvent, TimedEvent
+from agenda_toulouse.web import PoliteClient
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +30,22 @@ def main(log_level: str) -> None:
 
 
 @main.command()
-@click.argument("name", default="World")
-def hello(name: str) -> None:
-    """Say hello to NAME."""
-    logger.debug("Greeting %s", name)
-    click.echo(f"Hello {name}, from Agenda Toulouse!")
+@click.argument("venue", type=click.Choice(sorted(COLLECTORS)))
+def collect(venue: str) -> None:
+    """Collect the agenda of VENUE and display it, without storing anything."""
+    with PoliteClient() as client:
+        events, report = run(COLLECTORS[venue], client)
+    for event in events:
+        click.echo(f"{_when(event)}  {event.title}")
+    if report.error is not None:
+        raise click.ClickException(report.error)
+    logger.info("%d events collected for %s", report.event_count, venue)
+
+
+def _when(event: Event) -> str:
+    if isinstance(event, TimedEvent):
+        return f"{event.starts_at:%Y-%m-%d %H:%M}"
+    if isinstance(event, PeriodEvent):
+        return f"{event.first_day} > {event.last_day}"
+    msg = f"Unknown kind of event: {type(event).__name__}"
+    raise TypeError(msg)
