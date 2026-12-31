@@ -14,6 +14,7 @@ from typing import Annotated
 from bs4 import BeautifulSoup
 from pydantic import AfterValidator, BaseModel, Field
 
+from agenda_toulouse.french import MONTHS
 from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
 from agenda_toulouse.web import PoliteClient
 
@@ -21,21 +22,6 @@ logger = logging.getLogger(__name__)
 
 API_PATH = "/wp-json/wp/v2/onct-events"
 API_FIELDS = "link,title,meta,onct-event-type,onct-event-lieu"
-
-MONTHS = [
-    "janvier",
-    "février",
-    "mars",
-    "avril",
-    "mai",
-    "juin",
-    "juillet",
-    "août",
-    "septembre",
-    "octobre",
-    "novembre",
-    "décembre",
-]
 
 
 # Open every day or almost: one event for the whole period, not one per day.

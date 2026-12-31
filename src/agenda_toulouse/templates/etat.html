@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}État du site{% endblock %}
+{% block description %}Résultat de la dernière collecte de chaque lieu.{% endblock %}
+{% block intro %}
+<p>État du site : la dernière collecte de chaque lieu.</p>
+{% endblock %}
+{% block style %}
+ul { list-style: none; margin: 24px 0 0; padding: 0; }
+li { padding-block: 12px; border-bottom: 1px solid var(--line); }
+.light { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; }
+.ok { background: var(--ok); }
+.ko { background: var(--ko); }
+.detail { font-size: 14px; color: var(--soft); }
+{% endblock %}
+{% block main %}
+<ul>
+{% for venue, report in rows %}
+<li>
+  <span class="light {{ 'ok' if report.succeeded else 'ko' }}"></span>
+  <a href="{{ venue.website }}">{{ venue.name }}</a><br>
+  <span class="detail">
+  {% if report.succeeded %}
+  Fonctionne. {{ report.event_count }} événements lus le
+  {% else %}
+  En panne : les derniers événements connus restent affichés. Essai du
+  {% endif %}
+  {{ report.finished_at.date() | day }} à {{ report.finished_at.strftime("%H:%M") }}.
+  </span>
+</li>
+{% endfor %}
+</ul>
+{% endblock %}

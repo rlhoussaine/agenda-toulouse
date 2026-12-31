@@ -10,12 +10,28 @@ from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import run
 from agenda_toulouse.logging_config import configure_logging
 from agenda_toulouse.models import PARIS, Event, PeriodEvent, TimedEvent
-from agenda_toulouse.storage import open_database, save_collection
+from agenda_toulouse.site import build_site
+from agenda_toulouse.storage import (
+    open_database,
+    read_events,
+    read_reports,
+    read_venues,
+    save_collection,
+)
 from agenda_toulouse.web import PoliteClient
 
 logger = logging.getLogger(__name__)
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+
+
+database_option = click.option(
+    "--database",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default="agenda.db",
+    show_default=True,
+    help="SQLite file, created if needed.",
+)
 
 
 @click.group()
@@ -46,13 +62,7 @@ def collect(venue: str) -> None:
 
 
 @main.command()
-@click.option(
-    "--database",
-    type=click.Path(dir_okay=False, path_type=Path),
-    default="agenda.db",
-    show_default=True,
-    help="SQLite file, created if needed.",
-)
+@database_option
 def update(database: Path) -> None:
     """Collect the agenda of all venues and store it.
 
@@ -65,6 +75,29 @@ def update(database: Path) -> None:
             events, report = run(collector, client)
             save_collection(connection, collector.venue, events, report, today)
             logger.info("%s: %d events", collector.venue.slug, report.event_count)
+
+
+@main.command()
+@database_option
+@click.option(
+    "--output",
+    type=click.Path(file_okay=False, path_type=Path),
+    default="site",
+    show_default=True,
+    help="Directory of the website, created if needed.",
+)
+def build(database: Path, output: Path) -> None:
+    """Generate the website from the stored agenda."""
+    now = datetime.now(PARIS)
+    with open_database(database) as connection:
+        build_site(
+            output,
+            venues=read_venues(connection),
+            events=read_events(connection, now.date()),
+            reports=read_reports(connection),
+            now=now,
+        )
+    logger.info("Website written in %s", output)
 
 
 def _when(event: Event) -> str:

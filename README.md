@@ -44,6 +44,7 @@ The Python version is pinned in `.python-version` and the minimum uv version in
 uv run agenda_toulouse --help
 uv run agenda_toulouse collect theatre-sorano   # display one venue
 uv run agenda_toulouse update                   # collect all venues into agenda.db
+uv run agenda_toulouse build                    # generate the website in site/
 uv run agenda_toulouse --log-level DEBUG collect theatre-sorano
 ```
 

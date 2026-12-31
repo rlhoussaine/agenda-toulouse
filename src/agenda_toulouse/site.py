@@ -1,0 +1,148 @@
+"""Generation of the website: two HTML files, without any server.
+
+* ``index.html``: the agenda, day by day, with filters.
+* ``etat.html``: the status page, with a green or red light per venue.
+
+This module prepares the data, the templates only display it.
+"""
+
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from pathlib import Path
+
+from jinja2 import Environment, PackageLoader, StrictUndefined
+
+from agenda_toulouse.french import format_date, format_day
+from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
+
+CATEGORY_LABELS = {
+    Category.THEATRE: "Théâtre",
+    Category.OPERA: "Opéra",
+    Category.CONCERT: "Concert",
+    Category.DANCE: "Danse",
+    Category.COMEDY: "Humour",
+    Category.CINEMA: "Cinéma",
+    Category.EXHIBITION: "Exposition",
+    Category.FESTIVAL: "Festival",
+    Category.TALK: "Conférence",
+    Category.WORKSHOP: "Atelier",
+    Category.VISIT: "Visite",
+    Category.OTHER: "Autre",
+}
+
+
+@dataclass
+class Entry:
+    """One line of the agenda. Performances of a same day are grouped."""
+
+    title: str
+    url: str
+    venue: Venue
+    category: Category
+    first_day: date
+    last_day: date
+    when: list[str] = field(default_factory=list)
+
+
+def build_site(
+    output: Path,
+    *,
+    venues: Sequence[Venue],
+    events: Sequence[TimedEvent | PeriodEvent],
+    reports: Sequence[CollectionReport],
+    now: datetime,
+) -> None:
+    """Write the website.
+
+    Args:
+        output: Directory of the website, created if needed.
+        venues: All venues.
+        events: Upcoming events, in chronological order.
+        reports: Last collection of each venue.
+        now: Time of the generation, displayed on the pages.
+    """
+    venue_by_slug = {venue.slug: venue for venue in venues}
+    templates = Environment(
+        loader=PackageLoader("agenda_toulouse"),
+        autoescape=True,  # titles come from other websites: never trust them
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    templates.filters["day"] = format_day
+
+    common = {
+        "labels": CATEGORY_LABELS,
+        "generated": f"{format_day(now.date())} à {now:%H:%M}",
+    }
+    used = {event.category for event in events}
+    pages = {
+        "index.html": {
+            "days": group_by_day(events, venue_by_slug),
+            "periods": list_periods(events, venue_by_slug, now.date()),
+            "venues": venues,
+            "categories": [category for category in Category if category in used],
+        },
+        "etat.html": {
+            "rows": [(venue_by_slug[report.venue], report) for report in reports],
+        },
+    }
+    output.mkdir(parents=True, exist_ok=True)
+    for name, content in pages.items():
+        html = templates.get_template(name).render(common | content)
+        (output / name).write_text(html, encoding="utf-8")
+
+
+def group_by_day(
+    events: Sequence[TimedEvent | PeriodEvent], venue_by_slug: dict[str, Venue]
+) -> dict[date, list[Entry]]:
+    """Return the entries of each day, for the events lasting one day."""
+    days: dict[date, dict[tuple[str, str], Entry]] = defaultdict(dict)
+    for event in events:
+        if isinstance(event, TimedEvent):
+            day, time = event.starts_at.date(), [f"{event.starts_at:%H:%M}"]
+        elif event.first_day == event.last_day:
+            day, time = event.first_day, []
+        else:
+            continue
+        entry = days[day].setdefault((event.venue, event.title), _entry(event, venue_by_slug))
+        entry.when += time
+    return {day: list(days[day].values()) for day in sorted(days)}
+
+
+def list_periods(
+    events: Sequence[TimedEvent | PeriodEvent], venue_by_slug: dict[str, Venue], today: date
+) -> list[Entry]:
+    """Return the events lasting several days, those ending first at the top."""
+    periods = [
+        event
+        for event in events
+        if isinstance(event, PeriodEvent) and event.first_day != event.last_day
+    ]
+    entries = []
+    for event in sorted(periods, key=lambda event: event.last_day):
+        entry = _entry(event, venue_by_slug)
+        end = format_date(event.last_day)
+        started = event.first_day <= today
+        entry.when = [
+            f"jusqu'au {end}" if started else f"du {format_date(event.first_day)} au {end}"
+        ]
+        entries.append(entry)
+    return entries
+
+
+def _entry(event: TimedEvent | PeriodEvent, venue_by_slug: dict[str, Venue]) -> Entry:
+    if isinstance(event, TimedEvent):
+        first_day = last_day = event.starts_at.date()
+    else:
+        first_day, last_day = event.first_day, event.last_day
+    return Entry(
+        title=event.title,
+        url=str(event.url),
+        venue=venue_by_slug[event.venue],
+        category=event.category,
+        first_day=first_day,
+        last_day=last_day,
+    )

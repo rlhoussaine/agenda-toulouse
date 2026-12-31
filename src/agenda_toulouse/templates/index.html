@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Agenda Toulouse{% endblock %}
+{% block description %}Théâtre, opéra, concerts, expositions, visites : ce qui se passe chaque jour à Toulouse.{% endblock %}
+{% block intro %}
+<p>Théâtre, opéra, concerts, expositions, visites : ce qui se passe à Toulouse, jour par jour.</p>
+{% endblock %}
+{% block style %}
+form {
+  display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  padding-block: 20px; border-bottom: 1px solid var(--line);
+}
+label { font-size: 14px; color: var(--soft); }
+select, input {
+  display: block; width: 100%; height: 44px; margin-top: 4px; padding: 0 10px; font: inherit;
+  color: var(--ink); background: var(--page); border: 1px solid var(--soft); border-radius: 8px;
+}
+:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
+#count { margin: 16px 0 0; color: var(--soft); }
+ul { list-style: none; margin: 0; padding: 0; }
+li {
+  display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 2px 16px;
+  padding-block: 10px; border-top: 1px solid var(--line);
+}
+summary { padding-block: 12px; margin-top: 12px; font-weight: 600; cursor: pointer; }
+.periods li { grid-template-columns: minmax(0, 1fr); }
+.when { font-weight: 700; font-variant-numeric: tabular-nums; }
+.unknown { font-weight: 400; font-size: 14px; color: var(--soft); }
+.title { font-weight: 600; overflow-wrap: anywhere; }
+.place { font-size: 14px; color: var(--soft); }
+[hidden] { display: none !important; }
+@media (max-width: 520px) { li { grid-template-columns: 76px minmax(0, 1fr); } }
+{% endblock %}
+{% macro line(entry) %}
+<li data-category="{{ entry.category }}" data-venue="{{ entry.venue.slug }}"
+    data-first="{{ entry.first_day }}" data-last="{{ entry.last_day }}">
+  {% if entry.when %}
+  <span class="when">{{ entry.when | join(", ") }}</span>
+  {% else %}
+  <span class="when unknown">heure sur le site du lieu</span>
+  {% endif %}
+  <span>
+    <a class="title" href="{{ entry.url }}">{{ entry.title }}</a><br>
+    <span class="place">{{ entry.venue.name }} · {{ labels[entry.category] }}</span>
+  </span>
+</li>
+{% endmacro %}
+{% block main %}
+<form id="filters">
+  <label>Quand
+    <select id="when">
+      <option value="">Toutes les dates</option>
+      <option value="today">Aujourd'hui</option>
+      <option value="weekend">Ce week-end</option>
+      <option value="week">Les 7 prochains jours</option>
+    </select>
+  </label>
+  <label>Quoi
+    <select id="category">
+      <option value="">Toutes les catégories</option>
+      {% for category in categories %}
+      <option value="{{ category }}">{{ labels[category] }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Où
+    <select id="venue">
+      <option value="">Tous les lieux</option>
+      {% for venue in venues %}
+      <option value="{{ venue.slug }}">{{ venue.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Rechercher
+    <input id="search" type="search" placeholder="Un titre">
+  </label>
+</form>
+<p id="count" role="status"></p>
+{% if periods %}
+<section class="periods">
+  <details>
+  <summary>Expositions et événements sur plusieurs jours</summary>
+  <ul>
+  {% for entry in periods %}
+  {{ line(entry) }}
+  {% endfor %}
+  </ul>
+  </details>
+</section>
+{% endif %}
+{% for day, entries in days.items() %}
+<section>
+  <h2>{{ day | day }}</h2>
+  <ul>
+  {% for entry in entries %}
+  {{ line(entry) }}
+  {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}
+{% block script %}
+<script>
+{
+  // The page already contains all events: the filters only hide lines.
+  const get = (id) => document.getElementById(id);
+  const simplify = (text) =>
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  // First and last day chosen, as "2027-01-15". Such texts sort like dates.
+  const chosenDays = () => {
+    const day = (offset) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      const two = (number) => String(number).padStart(2, "0");
+      return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+    };
+    const weekday = new Date().getDay(); // 0 is Sunday
+    const toSaturday = weekday === 0 ? 0 : 6 - weekday;
+    const toSunday = weekday === 0 ? 0 : 7 - weekday;
+    return {
+      "": [day(0), "9999"],
+      today: [day(0), day(0)],
+      weekend: [day(toSaturday), day(toSunday)],
+      week: [day(0), day(6)],
+    }[get("when").value];
+  };
+
+  const update = () => {
+    const [first, last] = chosenDays();
+    const category = get("category").value;
+    const venue = get("venue").value;
+    const search = simplify(get("search").value.trim());
+    let count = 0;
+    for (const section of document.querySelectorAll("main section")) {
+      let visible = 0;
+      for (const line of section.querySelectorAll("li")) {
+        line.hidden = !(
+          line.dataset.last >= first &&
+          line.dataset.first <= last &&
+          (!category || line.dataset.category === category) &&
+          (!venue || line.dataset.venue === venue) &&
+          simplify(line.querySelector(".title").textContent).includes(search)
+        );
+        if (!line.hidden) visible += 1;
+      }
+      section.hidden = visible === 0;
+      count += visible;
+    }
+    get("count").textContent =
+      count === 0 ? "Aucun événement ne correspond à ces filtres."
+      : count === 1 ? "1 événement" : `${count} événements`;
+  };
+
+  get("filters").addEventListener("input", update);
+  get("filters").addEventListener("submit", (event) => event.preventDefault());
+  update();
+}
+</script>
+{% endblock %}
