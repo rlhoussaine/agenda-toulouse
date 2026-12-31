@@ -8,12 +8,13 @@ the end of the last one: we then read the page of the event, which lists them al
 import html
 import logging
 from collections.abc import Iterator, Mapping
-from datetime import datetime
+from datetime import date, datetime
+from typing import Annotated
 
 from bs4 import BeautifulSoup
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
-from agenda_toulouse.models import PARIS, Category, Event, TimedEvent
+from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
 from agenda_toulouse.web import PoliteClient
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,10 @@ MONTHS = [
 ]
 
 
+# Open every day or almost: one event for the whole period, not one per day.
+PERIOD_CATEGORIES = {Category.EXHIBITION, Category.FESTIVAL}
+
+
 class _Text(BaseModel):
     rendered: str
 
@@ -50,8 +55,13 @@ class _Meta(BaseModel):
     duration: int = Field(alias="onct-event-duration")
 
 
+def _use_https(link: str) -> str:
+    """Some websites still give insecure links to themselves."""
+    return link.replace("http://", "https://", 1)
+
+
 class _ApiShow(BaseModel):
-    link: str
+    link: Annotated[str, AfterValidator(_use_https)]
     title: _Text
     meta: _Meta
     types: list[int] = Field(alias="onct-event-type")
@@ -78,30 +88,41 @@ def read_events(
             ``/wp-json/wp/v2/onct-event-type``.
 
     Returns:
-        One event per performance.
+        One event per performance, or per exhibition and festival.
     """
     today = datetime.now(PARIS).date()
-    events: list[Event] = []
+    events: list[TimedEvent | PeriodEvent] = []
     for show in _read_shows(client, website):
         if datetime.fromtimestamp(show.meta.end, PARIS).date() < today:
             continue
         if place not in show.places:
-            logger.warning("Skipped, performed at another venue: %s", show.link)
+            logger.info("Skipped, performed at another venue: %s", show.link)
             continue
-        events += [
-            TimedEvent.model_validate(
-                {
-                    "venue": venue,
-                    "title": html.unescape(show.title.rendered),
-                    "category": _find_category(show, category_by_type),
-                    "url": show.link,
-                    "starts_at": starts_at,
-                }
-            )
-            for starts_at in _find_performances(client, show)
-            if starts_at.date() >= today
-        ]
-    return events
+        events += _convert(client, show, venue, _find_category(show, category_by_type))
+    return [event for event in events if _last_day(event) >= today]
+
+
+def _convert(
+    client: PoliteClient, show: _ApiShow, venue: str, category: Category
+) -> list[TimedEvent | PeriodEvent]:
+    facts = {
+        "venue": venue,
+        "title": html.unescape(show.title.rendered),
+        "category": category,
+        "url": show.link,
+    }
+    if category in PERIOD_CATEGORIES:
+        first_day = datetime.fromtimestamp(show.meta.start, PARIS).date()
+        last_day = datetime.fromtimestamp(show.meta.end, PARIS).date()
+        return [PeriodEvent.model_validate(facts | {"first_day": first_day, "last_day": last_day})]
+    return [
+        TimedEvent.model_validate(facts | {"starts_at": starts_at})
+        for starts_at in _find_performances(client, show)
+    ]
+
+
+def _last_day(event: TimedEvent | PeriodEvent) -> date:
+    return event.last_day if isinstance(event, PeriodEvent) else event.starts_at.date()
 
 
 def _read_shows(client: PoliteClient, website: str) -> Iterator[_ApiShow]:

@@ -1,13 +1,13 @@
 """Unit tests for the reader of the city websites, through the Théâtre du Capitole."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 import httpx
 import pytest
 
 from agenda_toulouse.collectors.capitole import CAPITOLE_PLACE, collect
-from agenda_toulouse.models import PARIS, Category, TimedEvent
-from agenda_toulouse.readers.toulouse_city import read_performances
+from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
+from agenda_toulouse.readers.toulouse_city import read_events, read_performances
 from agenda_toulouse.web import PoliteClient
 
 pytestmark = pytest.mark.unit
@@ -118,3 +118,23 @@ def test_past_shows_and_other_venues_are_skipped() -> None:
 
 def test_past_performances_of_a_running_show_are_skipped() -> None:
     assert len(collect_from([show("a")], page=PAST_MONTH + PAGE)) == 2
+
+
+def test_exhibition_is_a_single_event() -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        headers = {"X-WP-TotalPages": "1"}
+        return httpx.Response(200, json=[show("expo", show_type=1)], headers=headers)
+
+    with PoliteClient(delay=0, transport=httpx.MockTransport(answer)) as client:
+        events: list[Event] = read_events(
+            client,
+            "https://example.org",
+            venue="musee-exemple",
+            place=CAPITOLE_PLACE,
+            category_by_type={1: Category.EXHIBITION},
+        )
+    (event,) = events
+    assert isinstance(event, PeriodEvent)
+    assert (event.first_day, event.last_day) == (date(2099, 12, 31), date(2100, 1, 3))
