@@ -9,6 +9,7 @@ from agenda_toulouse.collectors import (
     bijou,
     bikini,
     capitole,
+    chien_blanc,
     cinematheque,
     cite,
     comedie_de_toulouse,
@@ -19,6 +20,7 @@ from agenda_toulouse.collectors import (
     museum,
     nougaro,
     pave,
+    pont_neuf,
     quai_des_savoirs,
     rex,
     saint_raymond,
@@ -53,5 +55,7 @@ COLLECTORS: dict[str, Collector] = {
         bemberg.COLLECTOR,
         abattoirs.COLLECTOR,
         fil_a_plomb.COLLECTOR,
+        chien_blanc.COLLECTOR,
+        pont_neuf.COLLECTOR,
     )
 }

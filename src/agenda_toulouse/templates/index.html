@@ -68,7 +68,7 @@ data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug
 <div class="show">
   <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
   <div>
-    <a class="title" href="{{ entry.url }}">{{ entry.title }}</a><br>
+    <a class="title" href="{{ entry.url }}" target="_blank">{{ entry.title }}</a><br>
     <span class="place">{{ entry.venue.name }} · {{ labels[entry.category] }}</span>
     {% if entry.first_day != entry.last_day %}<br>{{ entry.when | join }}{% endif %}
   </div>
@@ -129,9 +129,9 @@ data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug
     {{ show(entry) }}
     <div class="times">
     {% for time in entry.when %}
-      <a href="{{ entry.url }}"><time>{{ time }}</time></a>
+      <a href="{{ entry.url }}" target="_blank"><time>{{ time }}</time></a>
     {% else %}
-      <a href="{{ entry.url }}">Heure sur le site du lieu</a>
+      <a href="{{ entry.url }}" target="_blank">Heure sur le site du lieu</a>
     {% endfor %}
     </div>
   </li>
