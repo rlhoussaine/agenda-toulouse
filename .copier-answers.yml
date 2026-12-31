@@ -5,7 +5,7 @@ author: Romain Lhoussaine
 ci_provider: github
 email: 239754797+rlhoussaine@users.noreply.github.com
 license: MIT
-project_description: Agenda des théâtres et opéras de Toulouse.
+project_description: Agenda des événements culturels de Toulouse.
 project_name: Agenda Toulouse
 project_slug: agenda_toulouse
 publish_package: false

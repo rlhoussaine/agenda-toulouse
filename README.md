@@ -1,21 +1,24 @@
 # Agenda Toulouse
 
-Agenda des théâtres et opéras de Toulouse : une seule page web qui regroupe les
-séances des salles du centre-ville, jour par jour, avec un filtre par salle.
+Agenda des événements culturels de Toulouse : théâtre, opéra, concerts, danse,
+humour, expositions, festivals… Un seul site pour voir ce qui se passe chaque
+jour, avec des filtres par lieu et par catégorie.
 
-> **État du projet** : squelette seulement. Aucune salle n'est encore collectée.
+> **État du projet** : squelette seulement. Aucun événement n'est encore collecté.
 
 ## Fonctionnement prévu
 
 Chaque nuit, une GitHub Action exécute la chaîne suivante :
 
-1. **Collecte** : un fichier Python par salle lit son agenda (API ou page web).
-2. **Normalisation** : toutes les séances sont ramenées au même format.
-3. **Stockage** : une base SQLite, avec une ligne par séance.
-4. **Publication** : une page statique sur GitHub Pages.
+1. **Collecte** : un fichier Python par source (agenda ouvert ou site d'une salle).
+2. **Normalisation** : tous les événements sont ramenés au même format, et les
+   doublons entre sources sont fusionnés.
+3. **Stockage** : une base SQLite.
+4. **Publication** : un site statique sur GitHub Pages, avec l'agenda, une carte
+   des lieux et une page « État du site » (un feu vert ou rouge par source).
 
-Seuls des faits sont conservés (titre, date, salle, lien vers le site de la
-salle) : ni textes de présentation, ni images.
+Seuls des faits sont conservés (titre, dates, lieu, lien vers le site
+d'origine) : ni textes de présentation, ni images.
 
 ## Installation
 

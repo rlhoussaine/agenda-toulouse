@@ -21,7 +21,7 @@ LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
     help="Logging verbosity.",
 )
 def main(log_level: str) -> None:
-    """Agenda des théâtres et opéras de Toulouse."""
+    """Agenda des événements culturels de Toulouse."""
     configure_logging(log_level.upper())
 
 
