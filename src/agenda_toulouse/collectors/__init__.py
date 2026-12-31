@@ -1,8 +1,8 @@
 """One file per venue. To add a venue, write its file and list it here."""
 
-from agenda_toulouse.collectors import sorano
+from agenda_toulouse.collectors import pave, sorano
 from agenda_toulouse.collectors.base import Collector
 
 COLLECTORS: dict[str, Collector] = {
-    collector.venue.slug: collector for collector in (sorano.COLLECTOR,)
+    collector.venue.slug: collector for collector in (sorano.COLLECTOR, pave.COLLECTOR)
 }

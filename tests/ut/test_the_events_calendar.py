@@ -24,7 +24,7 @@ def api_event(start: str, end: str, *, title: str = "Le Cid", **changes: object)
     } | changes
 
 
-def read(*pages: list[dict]) -> list[Event]:
+def read(*pages: list[dict], category_by_genre: dict[str, Category] | None = None) -> list[Event]:
     """Read a fake website whose API returns these pages."""
 
     def answer(request: httpx.Request) -> httpx.Response:
@@ -35,7 +35,11 @@ def read(*pages: list[dict]) -> list[Event]:
 
     with PoliteClient(delay=0, transport=httpx.MockTransport(answer)) as client:
         return read_events(
-            client, "https://example.org/", venue="salle-exemple", category=Category.THEATRE
+            client,
+            "https://example.org/",
+            venue="salle-exemple",
+            category=Category.THEATRE,
+            category_by_genre=category_by_genre,
         )
 
 
@@ -100,3 +104,21 @@ def test_performance_announced_twice_is_kept_once_with_its_own_link() -> None:
 def test_unexpected_format_is_an_error() -> None:
     with pytest.raises(ValueError, match="start_date"):
         read([{"title": "Le Cid"}])
+
+
+@pytest.mark.parametrize(
+    ("custom_fields", "expected"),
+    [
+        ([], Category.THEATRE),
+        ({"f3": {"label": "Genre", "value": "Farce"}}, Category.THEATRE),
+        ({"f3": {"label": "Genre", "value": "Festival de chant"}}, Category.CONCERT),
+        ({"f2": {"label": "Auteur", "value": "Un auteur de chant"}}, Category.THEATRE),
+    ],
+    ids=["no field", "other genre", "known genre", "other field"],
+)
+def test_genre_can_change_the_category(custom_fields: object, expected: Category) -> None:
+    events = read(
+        [api_event("2027-01-07 20:00:00", "2027-01-07 21:30:00", custom_fields=custom_fields)],
+        category_by_genre={"chant": Category.CONCERT},
+    )
+    assert events[0].category is expected
