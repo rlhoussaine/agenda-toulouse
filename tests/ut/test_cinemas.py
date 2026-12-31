@@ -136,7 +136,8 @@ def test_utopia_date_is_read_in_the_class() -> None:
       <div class="horaire_complet_inner_left"><a href="/film?id=1"></a></div>
       <div class="horaire_complet_inner_right">
         <div>11:30</div>
-        <div class="titre_horaire"><a href="/film?id=1"><b title="Le Noël d'Ernest et Célestine">Le Noël d'Er…</b></a></div>
+        <div class="titre_horaire"><a href="/film?id=1">
+          <b title="Le Noël d'Ernest et Célestine">Le Noël d'Er…</b></a></div>
         <div class="pays_film">France</div>
       </div>
     </div>"""
