@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Mentions légales · Agenda Toulouse{% endblock %}
 {% block description %}Qui publie ce site, d'où viennent les dates, et ce qui est enregistré quand vous le visitez.{% endblock %}
-{% block intro %}
-<p>Mentions légales</p>
-{% endblock %}
 {% block style %}
 main { max-width: 68ch; line-height: 1.6; }
 {% endblock %}
 {% block main %}
+<p class="intro">Mentions légales</p>
 <h2>Éditeur</h2>
 <p>Ce site est publié par un particulier, à titre non professionnel. Il est gratuit et sans publicité.
 Comme le permet l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004, l'éditeur reste anonyme ;
@@ -21,7 +19,9 @@ l'hébergeur connaît son identité.</p>
 chaque événement. Aucun texte de présentation et aucune photo n'est repris. Les dessins
 sont faits pour ce site. Ce site n'est lié à aucun des lieux présentés.</p>
 <p>Le fond de la carte est dessiné à partir de la
-<a href="https://geoservices.ign.fr/bdtopo" target="_blank">BD TOPO de l'IGN</a>, sous Licence Ouverte 2.0.</p>
+<a href="https://geoservices.ign.fr/bdtopo" target="_blank">BD TOPO de l'IGN</a>, sous Licence Ouverte 2.0.
+La police de caractères est <a href="https://github.com/marcologous/hanken-grotesk" target="_blank">Hanken
+Grotesk</a>, sous <a href="fonts/OFL.txt">licence libre OFL 1.1</a>.</p>
 
 {% if has_posters %}
 <h2>Affiches de films</h2>

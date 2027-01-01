@@ -135,7 +135,7 @@ def test_map_page_of_a_venue_without_events(tmp_path: Path) -> None:
 
 def test_every_page_links_to_the_legal_notice(tmp_path: Path) -> None:
     build(tmp_path)
-    for page in tmp_path.iterdir():
+    for page in tmp_path.glob("*.html"):
         assert '<a href="mentions-legales.html">' in page.read_text(encoding="utf-8")
     legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert "GitHub, Inc., 88 Colin P. Kelly Jr. St." in legal_notice
@@ -150,3 +150,11 @@ def test_film_shows_its_poster_and_the_source_is_named(tmp_path: Path) -> None:
 
     build(tmp_path, play, posters={"Le Procès": "posters/1.jpg"})
     assert "posters/1.jpg" not in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_font_is_served_by_the_website(tmp_path: Path) -> None:
+    build(tmp_path)
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "url(fonts/hanken-grotesk.woff2)" in page
+    assert (tmp_path / "fonts" / "hanken-grotesk.woff2").read_bytes().startswith(b"wOF2")
+    assert (tmp_path / "fonts" / "OFL.txt").exists()
