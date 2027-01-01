@@ -3,10 +3,13 @@
 The plugin publishes the agenda as JSON, without a key, at
 ``/wp-json/tribe/events/v1/events``. By default it returns the events from
 today onwards.
+
+Most venues only need ``read_events``. The others, which choose or correct their
+events, read them with ``read_api_events`` and convert them with ``convert``.
 """
 
 import html
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from datetime import date, datetime, timedelta
 
 from pydantic import BaseModel
@@ -27,7 +30,11 @@ class _ApiCategory(BaseModel):
     name: str
 
 
-class _ApiEvent(BaseModel):
+class _ApiVenue(BaseModel):
+    venue: str
+
+
+class ApiEvent(BaseModel):
     """The fields we need from the API. The other ones are ignored."""
 
     title: str
@@ -36,13 +43,15 @@ class _ApiEvent(BaseModel):
     # Local time in Toulouse, without time zone: "2027-01-07 20:00:00".
     start_date: datetime
     end_date: datetime
+    description: str = ""
     categories: list[_ApiCategory] = []
     # The API returns an empty list, instead of a dictionary, when there is none.
+    venue: _ApiVenue | list[_ApiVenue] = []
     custom_fields: dict[str, _CustomField] | list[_CustomField] = {}
 
 
 class _ApiPage(BaseModel):
-    events: list[_ApiEvent]
+    events: list[ApiEvent]
     total_pages: int
 
 
@@ -68,6 +77,17 @@ def read_events(
         The events, without duplicates.
     """
     events: dict[tuple[str, object], Event] = {}
+    for api_event in read_api_events(client, website):
+        event_category = _find_category(api_event, category_by_genre or {}, category)
+        for event in convert(api_event, venue, event_category):
+            # The same performance can be announced twice: keep the last one.
+            start = event.starts_at if isinstance(event, TimedEvent) else event.first_day
+            events[event.title, start] = event
+    return list(events.values())
+
+
+def read_api_events(client: PoliteClient, website: str) -> Iterator[ApiEvent]:
+    """Read all upcoming events of a website, as the API gives them."""
     page_number = 1
     total_pages = 1
     while page_number <= total_pages:
@@ -75,19 +95,13 @@ def read_events(
             website.rstrip("/") + API_PATH, {"per_page": PAGE_SIZE, "page": page_number}
         )
         page = _ApiPage.model_validate(answer.json())
-        for api_event in page.events:
-            event_category = _find_category(api_event, category_by_genre or {}, category)
-            for event in _convert(api_event, venue, event_category):
-                # The same performance can be announced twice: keep the last one.
-                start = event.starts_at if isinstance(event, TimedEvent) else event.first_day
-                events[event.title, start] = event
+        yield from page.events
         total_pages = page.total_pages
         page_number += 1
-    return list(events.values())
 
 
 def _find_category(
-    api_event: _ApiEvent, category_by_genre: Mapping[str, Category], default: Category
+    api_event: ApiEvent, category_by_genre: Mapping[str, Category], default: Category
 ) -> Category:
     """Return the category matching the genre, or the default one.
 
@@ -103,9 +117,7 @@ def _find_category(
     return default
 
 
-def _convert(
-    api_event: _ApiEvent, venue: str, category: Category
-) -> list[TimedEvent | PeriodEvent]:
+def convert(api_event: ApiEvent, venue: str, category: Category) -> list[TimedEvent | PeriodEvent]:
     """Convert an API event, which can cover several performances."""
     title = " ".join(html.unescape(api_event.title).split())
     start = api_event.start_date
@@ -142,7 +154,7 @@ def _convert(
     ]
 
 
-def _last_day(api_event: _ApiEvent) -> date:
+def _last_day(api_event: ApiEvent) -> date:
     """Return the day of the last performance.
 
     A show from 22:00 to 01:00 ends the day after, but is a single performance.
