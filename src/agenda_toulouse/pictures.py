@@ -46,6 +46,8 @@ FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
 DEFAULT_SELECTORS = ("img[src*='//img.openagenda.com/']", "meta[property='og:image']")
 SHOW = "img[src*='/data/spectacles/']"
 SELECTORS = {
+    # Coloured lines, 43 pixels high, separate the parts of the page.
+    "cave-poesie": "figure.wp-block-image > img:not([height='43'])",
     "comedie-de-toulouse": SHOW,
     "le-fil-a-plomb": "img[src*='/uploads/']",
     "le-rex": SHOW,
