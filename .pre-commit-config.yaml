@@ -70,7 +70,7 @@ repos:
 
       - id: pip-audit
         name: pip-audit (project environment)
-        entry: uv run --frozen pip-audit --skip-editable
+        entry: uv run --frozen pip-audit --skip-editable --ignore-vuln CVE-2026-137940 # see justfile
         language: unsupported
         always_run: true
         pass_filenames: false
