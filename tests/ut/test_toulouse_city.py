@@ -120,6 +120,28 @@ def test_past_performances_of_a_running_show_are_skipped() -> None:
     assert len(collect_from([show("a")], page=PAST_MONTH + PAGE)) == 2
 
 
+def test_visit_of_an_exhibition_is_a_visit() -> None:
+    both_types = show("a", show_type=1) | {"onct-event-type": [1, 2]}
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if request.url.path.startswith("/wp-json/"):
+            assert request.url.params["onct-event-lieu"] == "3,4"
+            return httpx.Response(200, json=[both_types], headers={"X-WP-TotalPages": "1"})
+        return httpx.Response(200, text=PAGE)
+
+    with PoliteClient(delay=0, transport=httpx.MockTransport(answer)) as client:
+        events = read_events(
+            client,
+            "https://example.org",
+            venue="musee-exemple",
+            place="3,4",
+            category_by_type={2: Category.VISIT, 1: Category.EXHIBITION},
+        )
+    assert [event.category for event in events] == [Category.VISIT, Category.VISIT]
+
+
 def test_exhibition_is_a_single_event() -> None:
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/robots.txt":
