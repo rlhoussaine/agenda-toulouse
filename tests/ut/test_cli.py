@@ -98,6 +98,7 @@ def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path:
         "etat.html",
         "mentions-legales.html",
         "fonts",
+        "pictures",
     }
 
 
@@ -116,6 +117,26 @@ def test_build_downloads_the_posters_with_a_key(
         result = runner.invoke(main, ["build", *options], env=key)
         assert result.exit_code == 0, result.output
     assert keys == ["key"]
+
+
+@pytest.mark.parametrize("private", [True, False])
+def test_build_shows_the_pictures_without_agreement_on_request_only(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, private: bool
+) -> None:
+    asked: list[bool] = []
+
+    def fake(_events: object, *, private: bool, posters: object) -> dict[object, object]:
+        assert posters == {}
+        asked.append(private)
+        return {}
+
+    monkeypatch.setattr("agenda_toulouse.cli.choose_events", fake)
+    options = ["--database", str(tmp_path / "agenda.db"), "--output", str(tmp_path / "site")]
+    result = runner.invoke(main, ["build", *options, *(["--private"] if private else [])])
+
+    assert result.exit_code == 0, result.output
+    assert asked == [private]
+    assert ("noindex" in (tmp_path / "site" / "index.html").read_text("utf-8")) is private
 
 
 def test_basemap_is_written(

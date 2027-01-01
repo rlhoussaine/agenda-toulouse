@@ -45,8 +45,10 @@ jobs:
       - name: deptry
         run: uv run deptry src/
 
+      # CVE-2026-137940 (Pillow) has no fix yet. It is in ImageMath, which we do not use.
+      # Remove the exception when Pillow is fixed.
       - name: pip-audit
-        run: uv run pip-audit --skip-editable
+        run: uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
   # ── Tests ────────────────────────────────────────────────────────────────
   test:
