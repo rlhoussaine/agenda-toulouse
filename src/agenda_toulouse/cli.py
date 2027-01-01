@@ -11,7 +11,7 @@ from agenda_toulouse.basemap import draw_basemap
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import run
 from agenda_toulouse.logging_config import configure_logging
-from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
+from agenda_toulouse.models import PARIS, Event, PeriodEvent, TimedEvent
 from agenda_toulouse.posters import download_posters
 from agenda_toulouse.site import build_site
 from agenda_toulouse.storage import (
@@ -102,9 +102,8 @@ def build(database: Path, output: Path, tmdb_token: str | None) -> None:
         events = read_events(connection, now.date())
         posters = {}
         if tmdb_token:
-            films = [event.title for event in events if event.category == Category.CINEMA]
             with httpx.Client(timeout=30) as client:
-                posters = download_posters(films, output, tmdb_token, now.date(), client)
+                posters = download_posters(events, output, tmdb_token, now.date(), client)
         build_site(
             output,
             venues=read_venues(connection),
