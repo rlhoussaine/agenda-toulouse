@@ -8,7 +8,6 @@ from tests.ut.factories import make_period_event, make_timed_event, make_venue
 
 from agenda_toulouse.french import format_day
 from agenda_toulouse.models import PARIS, Category, CollectionReport, PeriodEvent, TimedEvent
-from agenda_toulouse.pictures import Picture
 from agenda_toulouse.site import CATEGORY_LABELS, TABS, build_site, group_by_day, list_periods
 
 pytestmark = pytest.mark.unit
@@ -21,7 +20,7 @@ def build(
     *events: TimedEvent | PeriodEvent,
     error: str | None = None,
     posters: dict[str, str] | None = None,
-    picture: Picture | None = None,
+    picture: str | None = None,
     private: bool = False,
 ) -> None:
     report = CollectionReport(
@@ -168,18 +167,16 @@ def test_font_is_served_by_the_website(tmp_path: Path) -> None:
     assert (tmp_path / "fonts" / "OFL.txt").exists()
 
 
-@pytest.mark.parametrize(("width", "wide"), [(340, True), (200, False)])
-def test_wide_picture_is_shown_above_the_title(tmp_path: Path, width: int, *, wide: bool) -> None:
-    build(tmp_path, make_timed_event(), picture=Picture("pictures/1.webp", width, 300))
+def test_picture_is_a_poster_above_the_title(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event(), picture="pictures/1.webp")
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert 'src="pictures/1.webp"' in page
-    assert ('class="poster with-photo"' in page) is wide
+    assert page.index('src="pictures/1.webp"') < page.index('<a class="title"')
+    assert "· Théâtre</div>" in page
 
 
 @pytest.mark.parametrize("private", [True, False])
 def test_private_preview_says_that_it_is_private(tmp_path: Path, *, private: bool) -> None:
-    picture = Picture("pictures/1.webp", 340, 300)
-    build(tmp_path, make_timed_event(), picture=picture, private=private)
+    build(tmp_path, make_timed_event(), picture="pictures/1.webp", private=private)
     notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert ("à ne pas diffuser" in notice) is private
     assert ("avec l'accord écrit des lieux" in notice) is not private
