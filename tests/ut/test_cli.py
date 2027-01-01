@@ -99,6 +99,7 @@ def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path:
         "mentions-legales.html",
         "fonts",
         "logos",
+        "map",
         "pictures",
         "venues",
     }
@@ -144,10 +145,15 @@ def test_build_shows_the_pictures_without_agreement_on_request_only(
 def test_basemap_is_written(
     runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr("agenda_toulouse.cli.BASEMAP", tmp_path / "basemap.svg")
-    monkeypatch.setattr("agenda_toulouse.cli.draw_basemap", lambda _client: "<path/>")
+    output = tmp_path / "toulouse.pmtiles"
+    monkeypatch.setattr("agenda_toulouse.cli.BASEMAP", output)
+    monkeypatch.setattr("agenda_toulouse.cli.find_build", lambda _client, _today: "last build")
+    monkeypatch.setattr(
+        "agenda_toulouse.cli.download_basemap",
+        lambda _client, url, path: path.write_text(url, encoding="utf-8"),
+    )
 
     result = runner.invoke(main, ["basemap"])
 
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "basemap.svg").read_text(encoding="utf-8") == "<path/>"
+    assert output.read_text(encoding="utf-8") == "last build"
