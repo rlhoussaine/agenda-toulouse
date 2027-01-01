@@ -24,10 +24,10 @@ CATEGORY_BY_TYPE = {
     98: Category.WORKSHOP,  # Atelier - Animation
     1099: Category.CONCERT,  # Concert
     980: Category.TALK,  # Conférence
-    1195: Category.EXHIBITION,  # Exposition
     1182: Category.TALK,  # Rencontre
     22: Category.WORKSHOP,  # Stage
     26: Category.VISIT,  # Visite guidée
+    1195: Category.EXHIBITION,  # Exposition
 }
 
 

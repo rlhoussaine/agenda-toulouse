@@ -1,4 +1,4 @@
-"""One file per venue, or per website for the libraries.
+"""One file per venue, or per website for the libraries and the conservatory.
 
 To add a venue, write its file and list it here.
 """
@@ -12,17 +12,22 @@ from agenda_toulouse.collectors import (
     bijou,
     bikini,
     capitole,
+    chateau_d_eau,
     chien_blanc,
     cinematheque,
     cite,
     comedie_de_toulouse,
+    conservatoire,
     cratere,
     fil_a_plomb,
     garonne,
+    halle_aux_grains,
+    jacobins,
     libraries,
     metronum,
     museum,
     nougaro,
+    paul_dupuy,
     pave,
     pont_neuf,
     quai_des_savoirs,
@@ -61,6 +66,11 @@ COLLECTORS: dict[str, Collector] = {
         fil_a_plomb.COLLECTOR,
         chien_blanc.COLLECTOR,
         pont_neuf.COLLECTOR,
+        halle_aux_grains.COLLECTOR,
+        jacobins.COLLECTOR,
+        chateau_d_eau.COLLECTOR,
+        paul_dupuy.COLLECTOR,
+        *conservatoire.COLLECTORS,
         *libraries.COLLECTORS,
     )
 }

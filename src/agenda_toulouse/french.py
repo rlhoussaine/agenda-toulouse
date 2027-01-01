@@ -98,6 +98,24 @@ def read_days(text: str) -> list[date]:
     return kept
 
 
+def read_days_without_year(text: str, today: date) -> list[date]:
+    """Read all the days of a sentence without year, such as "Lundi 15 février".
+
+    The weekday gives the year: in neighbouring years, a date never falls on the
+    same one.
+
+    Raises:
+        ValueError: If no year around today matches the weekday.
+    """
+    weekday = text.lower().split()[0]
+    for year in (today.year, today.year + 1, today.year - 1):
+        days = read_days(f"{text} {year}")
+        if DAYS[days[0].weekday()] == weekday:
+            return days
+    msg = f"No year found for {text!r}"
+    raise ValueError(msg)
+
+
 def read_hour(text: str) -> time | None:
     """Read the first time of a sentence, such as "à 21h" or "de 15h30 à 17h"."""
     match = _HOUR.search(text)
