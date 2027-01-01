@@ -51,6 +51,7 @@ SELECTORS = {
     "comedie-de-toulouse": SHOW,
     "le-fil-a-plomb": "img[src*='/uploads/']",
     "le-rex": SHOW,
+    "le-taquin": ".wcs-single-right img",
     "les-abattoirs": "figure.image-container img",
     "theatre-du-chien-blanc": "a > img[data-src*='/uploads/']",
 }
