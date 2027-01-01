@@ -6,6 +6,7 @@
 * ``mentions-legales.html``: the legal notice.
 * ``fonts/``: the font, served by the website so that no one else sees the visits.
 * ``logos/``: the logo of TMDB, unchanged, which its terms of use ask to show.
+* ``map/``: the interactive map and its data, served by the website for the same reason.
 
 This module prepares the data, the templates only display it.
 """
@@ -24,7 +25,6 @@ from jinja2 import Environment, PackageLoader, StrictUndefined
 from agenda_toulouse.french import format_date, format_day
 from agenda_toulouse.icons import read_initials
 from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
-from agenda_toulouse.venue_map import draw_maps
 
 CATEGORY_LABELS = {
     Category.THEATRE: "Théâtre",
@@ -133,7 +133,6 @@ def build_site(
             "tab_by_category": TAB_BY_CATEGORY,
         },
         "lieux.html": {
-            "maps": draw_maps(venues),
             "rows": [(venue, line_count[venue.slug]) for venue in venues],
         },
         "etat.html": {
@@ -148,7 +147,7 @@ def build_site(
     for name, content in pages.items():
         html = templates.get_template(name).render(common | content)
         (output / name).write_text(html, encoding="utf-8")
-    for folder in ("fonts", "logos"):
+    for folder in ("fonts", "logos", "map"):
         with as_file(files("agenda_toulouse") / folder) as source:
             copytree(source, output / folder, dirs_exist_ok=True)
 

@@ -1,5 +1,6 @@
 """Unit tests for the generated website."""
 
+import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -143,10 +144,17 @@ def test_day_is_written_in_french() -> None:
 def test_map_page_lists_the_venues(tmp_path: Path) -> None:
     build(tmp_path, make_timed_event(), make_timed_event(starts_at="2027-01-16T20:30:00+01:00"))
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
-    assert '<li id="salle-exemple">' in page
-    assert '<a href="#salle-exemple" title="Salle Exemple"' in page
+    assert '<li id="salle-exemple" data-name="Salle Exemple" data-longitude="1.' in page
     assert '<a href="index.html#salle-exemple">2 événements à venir</a>' in page
-    assert '<path id="water"' in page
+
+
+def test_map_is_served_by_the_website(tmp_path: Path) -> None:
+    build(tmp_path)
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    addresses = re.findall(r'<(?:script|link)[^>]* (?:src|href)="([^"]+)"', page)
+    assert "map/map.js" in addresses
+    assert all((tmp_path / address).is_file() for address in addresses)
+    assert (tmp_path / "map" / "toulouse.pmtiles").is_file()
 
 
 def test_map_page_of_a_venue_without_events(tmp_path: Path) -> None:

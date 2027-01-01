@@ -23,8 +23,9 @@ Chaque nuit, une GitHub Action exécute la chaîne suivante :
 Seuls des faits sont conservés (titre, dates, lieu, lien vers le site
 d'origine) : ni textes de présentation, ni images.
 
-Le fond de la carte est dessiné à partir des données de l'IGN
-([BD TOPO](https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0).
+Le fond de la carte vient d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (licence
+ODbL). Il est gardé dans le projet (`src/agenda_toulouse/map/`) avec les bibliothèques qui
+l'affichent, pour qu'aucun service extérieur ne voie les visiteurs.
 
 ## Mise en ligne
 
@@ -72,8 +73,15 @@ uv run agenda_toulouse --help
 uv run agenda_toulouse collect theatre-sorano   # display one venue
 uv run agenda_toulouse update                   # collect all venues into agenda.db
 uv run agenda_toulouse build                    # generate the website in site/
-uv run agenda_toulouse basemap                  # draw the background of the map again
+uv run agenda_toulouse basemap                  # download the background of the map again
 uv run agenda_toulouse --log-level DEBUG collect theatre-sorano
+```
+
+The map does not work when `site/lieux.html` is opened as a file, nor with `python -m http.server`,
+which cannot send a part of a file. To see the website:
+
+```bash
+uvx --from rangehttpserver python -m RangeHTTPServer --directory site
 ```
 
 ## Development

@@ -1,71 +1,111 @@
 """Unit tests for the background of the map."""
 
-from typing import Any
+import gzip
+import logging
+from datetime import date
+from pathlib import Path
 
 import httpx
 import pytest
+from pmtiles.reader import MemorySource, Reader
+from pmtiles.tile import Compression, TileType, zxy_to_tileid
+from pmtiles.writer import write
 
-from agenda_toulouse.basemap import (
-    PAGE_SIZE,
-    draw_basemap,
-    draw_line,
-    join_lines,
-    project,
-    read_lines,
-    simplify,
-)
+from agenda_toulouse import basemap
+from agenda_toulouse.basemap import download_basemap, find_build, find_tile, keep_layers, list_tiles
 
 pytestmark = pytest.mark.unit
 
-
-def test_positions_are_in_metres_from_the_north_west_corner() -> None:
-    assert project(1.35, 43.67) == (0, 0)
-    # A hundredth of a degree is about 1.1 km to the south, 0.8 km to the east.
-    assert project(1.36, 43.66) == (805, 1112)
+CAPITOLE = (1.4442, 43.6043)
+BUILD = "https://build.protomaps.com/20270101.pmtiles"
 
 
-def test_lines_are_read_whatever_the_nesting() -> None:
-    line = [[1.35, 43.67, 120.5], [1.36, 43.66, 121.0]]
-    expected = [[(0, 0), (805, 1112)]]
-    assert list(read_lines({"coordinates": line})) == expected
-    assert list(read_lines({"coordinates": [[line]]})) == expected
+def make_world(path: Path, tiles: dict[basemap.Tile, bytes]) -> bytes:
+    """Write a map of the world with a few tiles."""
+    with write(path) as world:
+        for tile in sorted(tiles, key=lambda tile: zxy_to_tileid(*tile)):
+            world.write_tile(zxy_to_tileid(*tile), tiles[tile])
+        header = {"tile_type": TileType.MVT, "tile_compression": Compression.GZIP}
+        bounds = ("min_lon_e7", "min_lat_e7", "max_lon_e7", "max_lat_e7")
+        centre = ("center_zoom", "center_lon_e7", "center_lat_e7")
+        world.finalize(header | dict.fromkeys(bounds + centre, 0), {"name": "World"})
+    return path.read_bytes()
 
 
-def test_pieces_of_a_street_are_joined_in_any_direction() -> None:
-    pieces = [[(2, 0), (1, 0)], [(2, 0), (3, 0)], [(0, 0), (1, 0)], [(9, 9), (8, 8)]]
-    joined = {tuple(min(line, line[::-1])) for line in join_lines(pieces)}
-    assert joined == {((0, 0), (1, 0), (2, 0), (3, 0)), ((8, 8), (9, 9))}
+def make_tile(*names: str) -> bytes:
+    """Write a tile, with layers long enough to need a length of two bytes."""
+    layers = (b"\x0a" + bytes([len(name)]) + name.encode() + bytes(200) for name in names)
+    return gzip.compress(
+        b"".join(
+            b"\x1a" + bytes([len(layer) % 128 + 128, len(layer) // 128]) + layer for layer in layers
+        )
+    )
 
 
-def test_a_closed_street_is_joined_once() -> None:
-    [line] = join_lines([[(0, 0), (1, 0)], [(1, 0), (1, 1)], [(1, 1), (0, 0)]])
-    assert line[0] == line[-1]
-    assert len(line) == 4
+def test_unused_layers_are_removed() -> None:
+    kept = keep_layers(make_tile("buildings", "roads", "pois", "water"))
+    assert gzip.decompress(kept) == gzip.decompress(make_tile("roads", "water"))
 
 
-def test_only_the_points_that_matter_are_kept() -> None:
-    assert simplify([(0, 0), (50, 2), (100, 0)]) == [(0, 0), (100, 0)]
-    assert simplify([(0, 0), (50, 40), (100, 0)]) == [(0, 0), (50, 40), (100, 0)]
+def test_tile_of_a_place() -> None:
+    assert find_tile(0, 0, 1) == (1, 1)
+    assert find_tile(*CAPITOLE, 12) == (2064, 1495)
 
 
-def test_a_closed_line_keeps_its_shape() -> None:
-    square = [(0, 0), (100, 0), (100, 100), (0, 100), (0, 0)]
-    assert simplify(square) == square
+def test_tiles_cover_the_city_at_each_zoom() -> None:
+    tiles = set(list_tiles())
+    assert {zoom for zoom, _, _ in tiles} == {10, 11, 12, 13, 14, 15}
+    assert all((zoom, *find_tile(*CAPITOLE, zoom)) in tiles for zoom in basemap.ZOOMS)
 
 
-def test_a_line_is_drawn_with_relative_moves() -> None:
-    assert draw_line([(10, 20), (15, 18), (12, 18)]) == "M10 20l5-2-3 0"
-
-
-def test_all_pages_are_downloaded() -> None:
+def test_last_build_is_found() -> None:
     def answer(request: httpx.Request) -> httpx.Response:
-        start = int(request.url.params["STARTINDEX"])
-        shape: dict[str, Any] = {"coordinates": [[1.35, 43.67], [1.36, 43.66]]}
-        count = PAGE_SIZE if start == 0 else 1
-        return httpx.Response(200, json={"features": [{"geometry": shape}] * count})
+        return httpx.Response(200 if request.url.path == "/20261230.pmtiles" else 404)
 
     with httpx.Client(transport=httpx.MockTransport(answer)) as client:
-        drawing = draw_basemap(client)
-    assert drawing.count("<path") == 5
-    [city, *_] = drawing.splitlines()
-    assert city.count("M0 0l805 1112") == PAGE_SIZE + 1
+        assert find_build(client, date(2027, 1, 1)).endswith("/20261230.pmtiles")
+        with pytest.raises(LookupError, match="No map"):
+            find_build(client, date(2027, 2, 1))
+
+
+def test_only_the_tiles_of_the_city_are_copied(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    capitole = (12, 2064, 1495)
+    paris = (12, 2074, 1409)
+    world = make_world(
+        tmp_path / "world.pmtiles", {capitole: make_tile("roads"), paris: make_tile("water")}
+    )
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        first, last = request.headers["Range"].removeprefix("bytes=").split("-")
+        return httpx.Response(206, content=world[int(first) : int(last) + 1])
+
+    output = tmp_path / "toulouse.pmtiles"
+    with (
+        caplog.at_level(logging.INFO),
+        httpx.Client(transport=httpx.MockTransport(answer)) as client,
+    ):
+        download_basemap(client, BUILD, output)
+
+    city = Reader(MemorySource(output.read_bytes()))
+    assert city.get(*capitole) == keep_layers(make_tile("roads"))
+    assert city.get(*paris) is None
+    assert city.header()["min_lon_e7"] == 13_400_000
+    assert city.metadata() == {"name": "World"}
+    assert BUILD in caplog.text
+
+
+def test_the_whole_world_is_never_downloaded(tmp_path: Path) -> None:
+    transport = httpx.MockTransport(lambda _request: httpx.Response(200, content=b"PMTiles"))
+    with (
+        httpx.Client(transport=transport) as client,
+        pytest.raises(ValueError, match="parts of a file"),
+    ):
+        download_basemap(client, BUILD, tmp_path / "toulouse.pmtiles")
+
+
+def test_map_of_the_project_covers_toulouse() -> None:
+    path = Path(basemap.__file__).parent / "map" / "toulouse.pmtiles"
+    city = Reader(MemorySource(path.read_bytes()))
+    assert all(city.get(zoom, *find_tile(*CAPITOLE, zoom)) for zoom in basemap.ZOOMS)

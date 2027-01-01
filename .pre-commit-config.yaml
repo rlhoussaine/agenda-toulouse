@@ -14,13 +14,16 @@ repos:
       - id: check-merge-conflict
       - id: end-of-file-fixer
         # The logo of TMDB must stay as it was given.
-        exclude: ^src/agenda_toulouse/logos/
+        exclude: ^src/agenda_toulouse/(logos|map)/
       - id: trailing-whitespace
+        exclude: ^src/agenda_toulouse/map/.*(maplibre|pmtiles)
       - id: check-toml
       - id: check-yaml
       - id: check-json
       - id: check-added-large-files
         args: ['--maxkb=500']
+        # Libraries and data of the map, served by the website itself.
+        exclude: ^src/agenda_toulouse/map/
       - id: check-case-conflict
       - id: check-symlinks
       - id: detect-private-key
