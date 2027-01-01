@@ -43,6 +43,7 @@ li { padding-block: 20px; }
 summary { padding-block: 12px; margin-top: 8px; font-weight: 600; cursor: pointer; }
 .show { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: center; }
 .show svg { width: 64px; height: 84px; border-radius: 6px; }
+.show img { width: 64px; height: 96px; border-radius: 6px; object-fit: cover; }
 .title { font-size: 20px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
 .place { color: var(--soft); }
 .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; margin-top: 12px; }
@@ -64,6 +65,7 @@ summary { padding-block: 12px; margin-top: 8px; font-weight: 600; cursor: pointe
   #tabs { gap: 18px; }
   .show { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
   .show svg { width: 52px; height: 68px; }
+  .show img { width: 52px; height: 78px; }
 }
 {% endblock %}
 {% macro attributes(entry) %}
@@ -71,7 +73,11 @@ data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug
 {%- endmacro %}
 {% macro show(entry) %}
 <div class="show">
+  {% if entry.poster %}
+  <img src="{{ entry.poster }}" alt="" width="64" height="96" loading="lazy">
+  {% else %}
   <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
+  {% endif %}
   <div>
     <a class="title" href="{{ entry.url }}" target="_blank">{{ entry.title }}</a><br>
     <span class="place">{{ entry.venue.name }} · {{ labels[entry.category] }}</span>

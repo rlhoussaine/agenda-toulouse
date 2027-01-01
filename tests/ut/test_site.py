@@ -15,7 +15,12 @@ pytestmark = pytest.mark.unit
 VENUES = {"salle-exemple": make_venue()}
 
 
-def build(output: Path, *events: TimedEvent | PeriodEvent, error: str | None = None) -> None:
+def build(
+    output: Path,
+    *events: TimedEvent | PeriodEvent,
+    error: str | None = None,
+    posters: dict[str, str] | None = None,
+) -> None:
     report = CollectionReport(
         venue="salle-exemple", finished_at=datetime(2027, 1, 10, 3, tzinfo=UTC), error=error
     )
@@ -25,6 +30,7 @@ def build(output: Path, *events: TimedEvent | PeriodEvent, error: str | None = N
         events=events,
         reports=[report],
         now=datetime(2027, 1, 10, 5, 30, tzinfo=PARIS),
+        posters=posters,
     )
 
 
@@ -133,3 +139,14 @@ def test_every_page_links_to_the_legal_notice(tmp_path: Path) -> None:
         assert '<a href="mentions-legales.html">' in page.read_text(encoding="utf-8")
     legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert "GitHub, Inc., 88 Colin P. Kelly Jr. St." in legal_notice
+
+
+def test_film_shows_its_poster_and_the_source_is_named(tmp_path: Path) -> None:
+    film = make_timed_event(title="Le Procès", category=Category.CINEMA)
+    play = make_timed_event(title="Le Procès", url="https://example.org/piece")
+    build(tmp_path, film, posters={"Le Procès": "posters/1.jpg"})
+    assert 'src="posters/1.jpg"' in (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "uses the TMDB API" in (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
+
+    build(tmp_path, play, posters={"Le Procès": "posters/1.jpg"})
+    assert "posters/1.jpg" not in (tmp_path / "index.html").read_text(encoding="utf-8")

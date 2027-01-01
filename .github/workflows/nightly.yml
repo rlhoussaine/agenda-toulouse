@@ -52,6 +52,8 @@ jobs:
         run: uv run --no-sync agenda_toulouse update
 
       - name: Generate the website
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # optional: posters of the films
         run: |
           uv run --no-sync agenda_toulouse build
           cp agenda.db site/

@@ -100,6 +100,23 @@ def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path:
     }
 
 
+def test_build_downloads_the_posters_with_a_key(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    keys: list[str] = []
+
+    def fake(_events: object, _output: Path, token: str, *_args: object) -> dict[str, str]:
+        keys.append(token)
+        return {}
+
+    monkeypatch.setattr("agenda_toulouse.cli.download_posters", fake)
+    options = ["--database", str(tmp_path / "agenda.db"), "--output", str(tmp_path / "site")]
+    for key in ({"TMDB_TOKEN": ""}, {"TMDB_TOKEN": "key"}):
+        result = runner.invoke(main, ["build", *options], env=key)
+        assert result.exit_code == 0, result.output
+    assert keys == ["key"]
+
+
 def test_basemap_is_written(
     runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

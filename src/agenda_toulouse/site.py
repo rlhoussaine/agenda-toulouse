@@ -9,7 +9,7 @@ This module prepares the data, the templates only display it.
 """
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from itertools import chain
@@ -64,6 +64,7 @@ class Entry:
     first_day: date
     last_day: date
     when: list[str] = field(default_factory=list)
+    poster: str | None = None
 
 
 def build_site(
@@ -73,6 +74,7 @@ def build_site(
     events: Sequence[TimedEvent | PeriodEvent],
     reports: Sequence[CollectionReport],
     now: datetime,
+    posters: Mapping[str, str] | None = None,
 ) -> None:
     """Write the website.
 
@@ -82,6 +84,7 @@ def build_site(
         events: Upcoming events, in chronological order.
         reports: Last collection of each venue.
         now: Time of the generation, displayed on the pages.
+        posters: Address of the poster of each film, by title.
     """
     venue_by_slug = {venue.slug: venue for venue in venues}
     templates = Environment(
@@ -100,6 +103,9 @@ def build_site(
     days = group_by_day(events, venue_by_slug)
     periods = list_periods(events, venue_by_slug, now.date())
     lines = [*chain.from_iterable(days.values()), *periods]
+    for entry in lines:
+        if entry.category == Category.CINEMA:
+            entry.poster = (posters or {}).get(entry.title)
     line_count = Counter(entry.venue.slug for entry in lines)
     pages = {
         "index.html": {
@@ -116,7 +122,7 @@ def build_site(
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
         },
-        "mentions-legales.html": {},
+        "mentions-legales.html": {"has_posters": bool(posters)},
     }
     output.mkdir(parents=True, exist_ok=True)
     for name, content in pages.items():
