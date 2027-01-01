@@ -4,6 +4,7 @@
 * ``lieux.html``: the map and the list of the venues.
 * ``etat.html``: the status page, with a green or red light per venue.
 * ``mentions-legales.html``: the legal notice.
+* ``fonts/``: the font, served by the website so that no one else sees the visits.
 
 This module prepares the data, the templates only display it.
 """
@@ -12,8 +13,10 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from importlib.resources import as_file, files
 from itertools import chain
 from pathlib import Path
+from shutil import copytree
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 
@@ -128,6 +131,8 @@ def build_site(
     for name, content in pages.items():
         html = templates.get_template(name).render(common | content)
         (output / name).write_text(html, encoding="utf-8")
+    with as_file(files("agenda_toulouse") / "fonts") as fonts:
+        copytree(fonts, output / "fonts", dirs_exist_ok=True)
 
 
 def group_by_day(

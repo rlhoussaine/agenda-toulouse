@@ -1,9 +1,6 @@
 {% extends "base.html" %}
 {% block title %}État du site{% endblock %}
 {% block description %}Résultat de la dernière collecte de chaque lieu.{% endblock %}
-{% block intro %}
-<p>État du site : la dernière collecte de chaque lieu.</p>
-{% endblock %}
 {% block style %}
 ul { list-style: none; margin: 24px 0 0; padding: 0; }
 li { padding-block: 12px; border-bottom: 1px solid var(--line); }
@@ -13,6 +10,7 @@ li { padding-block: 12px; border-bottom: 1px solid var(--line); }
 .detail { font-size: 14px; color: var(--soft); }
 {% endblock %}
 {% block main %}
+<p class="intro">État du site : la dernière collecte de chaque lieu.</p>
 <ul>
 {% for venue, report in rows %}
 <li>

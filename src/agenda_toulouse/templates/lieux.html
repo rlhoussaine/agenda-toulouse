@@ -1,9 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Carte des lieux · Agenda Toulouse{% endblock %}
 {% block description %}Les théâtres, cinémas, salles de concert et musées de l'agenda, sur une carte de Toulouse.{% endblock %}
-{% block intro %}
-<p>Les {{ rows | length }} lieux de l'agenda. Touchez un numéro pour voir de quel lieu il s'agit.</p>
-{% endblock %}
 {% block style %}
 .map {
   position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px;
@@ -11,11 +8,11 @@
 }
 .map svg { display: block; width: 100%; height: auto; stroke-linejoin: round; }
 #city { fill: var(--page); }
-#water { fill: light-dark(#a9d0e2, #234a63); fill-rule: evenodd; }
-#small-streets, #streets, #main-streets { fill: none; stroke: light-dark(#e6d3cf, #47304a); }
+#water { fill: light-dark(#bfe0f2, #1d3a4c); fill-rule: evenodd; }
+#small-streets, #streets, #main-streets { fill: none; stroke: light-dark(#e6e6e6, #2e2e31); }
 #small-streets { stroke-width: 7; }
 #streets { stroke-width: 12; }
-#main-streets { stroke: light-dark(#deb5aa, #6b4150); stroke-width: 18; }
+#main-streets { stroke: light-dark(#cfcfcd, #48484c); stroke-width: 18; }
 .name, .mark { position: absolute; translate: -50% -50%; }
 .name {
   font-size: 13px; color: var(--soft); white-space: nowrap; pointer-events: none;
@@ -23,12 +20,12 @@
 }
 .mark {
   display: flex; justify-content: center; align-items: center; min-width: 28px; height: 28px;
-  border-radius: 14px; background: var(--deep); border: 2px solid #fff; color: #fff;
+  border-radius: 14px; background: var(--ink); border: 2px solid var(--page); color: var(--page);
   font-size: 13px; font-weight: 700; line-height: 24px; overflow: hidden;
 }
 .mark a { flex: 1 0 auto; padding-inline: 5px; text-align: center; color: inherit; text-decoration: none; }
-.mark a + a { border-left: 1px solid #fff; }
-.mark a:hover, .mark a:focus-visible { background: var(--brick); color: #2a0f16; }
+.mark a + a { border-left: 1px solid var(--page); }
+.mark a:hover, .mark a:focus-visible { background: #c93a22; color: #fff; }
 @media (max-width: 600px) {
   .map .mark { min-width: 22px; height: 22px; font-size: 11px; line-height: 18px; }
   .map .mark a { padding-inline: 3px; }
@@ -44,6 +41,7 @@ li .mark { position: static; translate: none; }
 .address { font-size: 14px; color: var(--soft); }
 {% endblock %}
 {% block main %}
+<p class="intro">Les {{ rows | length }} lieux de l'agenda. Touchez un numéro pour voir de quel lieu il s'agit.</p>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="basemap" overflow="visible">
 {% include "basemap.svg" %}
