@@ -98,11 +98,17 @@ def test_pictures_are_read_on_the_programme() -> None:
 
 @pytest.mark.parametrize("size", [(1200, 800), (800, 1200), (100, 100)])
 def test_picture_is_reduced_and_not_cropped(size: tuple[int, int]) -> None:
-    with Image.open(BytesIO(shrink(make_image(*size)))) as image:
+    content = shrink(make_image(*size))
+    assert content is not None
+    with Image.open(BytesIO(content)) as image:
         assert image.format == "WEBP"
         assert image.width <= SIZE[0]
         assert image.height <= SIZE[1]
         assert image.width / image.height == pytest.approx(size[0] / size[1], abs=0.01)
+
+
+def test_decoration_of_the_page_is_not_a_picture() -> None:
+    assert shrink(make_image(1024, 43)) is None
 
 
 def test_public_website_only_shows_the_venues_that_agreed(monkeypatch: pytest.MonkeyPatch) -> None:

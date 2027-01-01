@@ -39,6 +39,7 @@ AUTHORISED_VENUES: frozenset[str] = frozenset()
 
 DIRECTORY = "pictures"
 SIZE = (340, 510)  # Twice the size on a phone, whose screen is precise.
+LONGEST = 4  # A wider image, for a height of 1, is a decoration of the page.
 FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
 
 # The first one is for the websites of the city: museums, libraries, opera...
@@ -175,7 +176,8 @@ def _download_website(events: dict[Path, Event], delay: float | None) -> None:
                 if address is None:
                     logger.info("No picture for %s (%s)", event.title, event.venue)
                     continue
-                file.write_bytes(shrink(client.get(address).content))
+                if picture := shrink(client.get(address).content):
+                    file.write_bytes(picture)
             except (
                 httpx.HTTPError,
                 httpx.InvalidURL,
@@ -221,9 +223,11 @@ def _read_address(image: Tag, url: str) -> str | None:
     return None
 
 
-def shrink(content: bytes) -> bytes:
-    """Return a small copy of the image, never cropped."""
+def shrink(content: bytes) -> bytes | None:
+    """Return a small copy of the image, never cropped, or nothing for a decoration."""
     with Image.open(BytesIO(content), formats=FORMATS) as image:
+        if image.width > LONGEST * image.height:
+            return None
         image.thumbnail(SIZE)
         result = BytesIO()
         image.convert("RGB").save(result, "WEBP", quality=72)
