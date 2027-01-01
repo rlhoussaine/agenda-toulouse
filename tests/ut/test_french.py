@@ -6,7 +6,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from agenda_toulouse.french import format_date, format_day, parse_date, read_days, read_hour
+from agenda_toulouse.french import (
+    format_date,
+    format_day,
+    parse_date,
+    read_days,
+    read_days_without_year,
+    read_hour,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -75,3 +82,21 @@ def test_read_days_refuses_a_sentence_without_a_full_date(text: str) -> None:
 )
 def test_read_hour(text: str, expected: time | None) -> None:
     assert read_hour(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Samedi 2 janvier", date(2027, 1, 2)),
+        ("Jeudi 31 décembre", date(2026, 12, 31)),
+        ("samedi 1er janvier", date(2028, 1, 1)),
+    ],
+    ids=["this year", "last year", "next year"],
+)
+def test_weekday_gives_the_missing_year(text: str, expected: date) -> None:
+    assert read_days_without_year(text, date(2027, 1, 1)) == [expected]
+
+
+def test_weekday_of_no_near_year_is_an_error() -> None:
+    with pytest.raises(ValueError, match="No year"):
+        read_days_without_year("mardi 2 janvier", date(2027, 1, 1))

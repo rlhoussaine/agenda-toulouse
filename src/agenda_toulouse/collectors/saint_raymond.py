@@ -23,9 +23,9 @@ PLACE = 37
 CATEGORY_BY_TYPE = {
     29: Category.WORKSHOP,  # Atelier - Animation
     32: Category.TALK,  # Conférence
-    36: Category.EXHIBITION,  # Exposition
-    1151: Category.FESTIVAL,  # Festival
     30: Category.VISIT,  # Visite guidée
+    1151: Category.FESTIVAL,  # Festival
+    36: Category.EXHIBITION,  # Exposition
 }
 
 

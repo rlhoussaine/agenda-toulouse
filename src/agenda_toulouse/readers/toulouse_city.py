@@ -55,7 +55,7 @@ def read_events(
     website: str,
     *,
     venue: str,
-    place: int,
+    place: int | str,
     category_by_type: Mapping[int, Category],
 ) -> list[Event]:
     """Read the upcoming performances of a website.
@@ -65,9 +65,12 @@ def read_events(
         website: Root of the website, such as ``https://example.org``.
         venue: Slug of the venue.
         place: Identifier of the venue on the website, listed at
-            ``/wp-json/wp/v2/onct-event-lieu``. Events elsewhere are not read.
+            ``/wp-json/wp/v2/onct-event-lieu``. Events elsewhere are not read. When
+            the website lists a venue several times: ``"162,214"``.
         category_by_type: Category of each event type of the website, listed at
-            ``/wp-json/wp/v2/onct-event-type``.
+            ``/wp-json/wp/v2/onct-event-type``. When an event has several types,
+            the first one of this list wins: exhibitions come last, because a
+            visit of an exhibition often has both types.
 
     Returns:
         One event per performance, or per exhibition and festival.
@@ -104,7 +107,7 @@ def _last_day(event: TimedEvent | PeriodEvent) -> date:
     return event.last_day if isinstance(event, PeriodEvent) else event.starts_at.date()
 
 
-def _read_shows(client: PoliteClient, website: str, place: int) -> Iterator[_ApiShow]:
+def _read_shows(client: PoliteClient, website: str, place: int | str) -> Iterator[_ApiShow]:
     page_number = 1
     total_pages = 1
     while page_number <= total_pages:
@@ -131,9 +134,9 @@ def _find_performances(client: PoliteClient, show: _ApiShow) -> list[datetime]:
 
 
 def _find_category(show: _ApiShow, category_by_type: Mapping[int, Category]) -> Category:
-    for show_type in show.types:
-        if show_type in category_by_type:
-            return category_by_type[show_type]
+    for show_type, category in category_by_type.items():
+        if show_type in show.types:
+            return category
     return Category.OTHER
 
 

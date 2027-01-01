@@ -22,10 +22,10 @@ VENUE = Venue.model_validate(
 PLACE = 136
 CATEGORY_BY_TYPE = {
     15: Category.WORKSHOP,  # Ateliers - Animations - Stages
-    13: Category.EXHIBITION,  # Expositions
     178239: Category.CINEMA,  # Projections
     163580: Category.TALK,  # Rencontres - Conférences
     12: Category.VISIT,  # Visites
+    13: Category.EXHIBITION,  # Expositions
 }
 
 

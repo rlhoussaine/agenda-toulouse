@@ -44,12 +44,12 @@ CATEGORY_BY_TYPE = {
     1490: Category.WORKSHOP,  # Atelier numérique
     1536: Category.CONCERT,  # Concert
     1513: Category.TALK,  # Conférence
-    1459: Category.EXHIBITION,  # Exposition
     1550: Category.CINEMA,  # Projection
     1509: Category.TALK,  # Rencontre
     1537: Category.THEATRE,  # Spectacle
-    1533: Category.FESTIVAL,  # Temps fort
     1610: Category.VISIT,  # Visite
+    1533: Category.FESTIVAL,  # Temps fort
+    1459: Category.EXHIBITION,  # Exposition
 }
 
 
