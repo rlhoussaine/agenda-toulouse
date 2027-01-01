@@ -22,6 +22,7 @@ from shutil import copytree
 from jinja2 import Environment, PackageLoader, StrictUndefined
 
 from agenda_toulouse.french import format_date, format_day
+from agenda_toulouse.icons import read_initials
 from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
 from agenda_toulouse.venue_map import draw_maps
 
@@ -80,6 +81,7 @@ def build_site(
     now: datetime,
     posters: Mapping[str, str] | None = None,
     pictures: Mapping[tuple[str, str], str] | None = None,
+    icons: Mapping[str, str] | None = None,
     private: bool = False,
 ) -> None:
     """Write the website.
@@ -92,6 +94,7 @@ def build_site(
         now: Time of the generation, displayed on the pages.
         posters: Address of the poster of each film, by title.
         pictures: Address of the picture of the other events, by venue and title.
+        icons: Address of the icon of each venue. The others have their initials.
         private: Whether this is a private preview, with pictures used before the
             agreement of the venues. The pages say so.
     """
@@ -104,6 +107,7 @@ def build_site(
         lstrip_blocks=True,
     )
     templates.filters["day"] = format_day
+    templates.filters["initials"] = read_initials
 
     common = {
         "labels": CATEGORY_LABELS,
@@ -124,6 +128,7 @@ def build_site(
             "days": days,
             "periods": periods,
             "venues": venues,
+            "icons": icons or {},
             "tabs": TABS,
             "tab_by_category": TAB_BY_CATEGORY,
         },
@@ -134,7 +139,10 @@ def build_site(
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
         },
-        "mentions-legales.html": {"has_posters": bool(posters), "has_pictures": bool(pictures)},
+        "mentions-legales.html": {
+            "has_posters": bool(posters),
+            "has_pictures": bool(pictures or icons),
+        },
     }
     output.mkdir(parents=True, exist_ok=True)
     for name, content in pages.items():

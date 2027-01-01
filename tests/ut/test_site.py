@@ -21,6 +21,7 @@ def build(
     error: str | None = None,
     posters: dict[str, str] | None = None,
     picture: str | None = None,
+    icons: dict[str, str] | None = None,
     private: bool = False,
 ) -> None:
     report = CollectionReport(
@@ -34,6 +35,7 @@ def build(
         now=datetime(2027, 1, 10, 5, 30, tzinfo=PARIS),
         posters=posters,
         pictures={("salle-exemple", "Le Cid"): picture} if picture else None,
+        icons=icons,
         private=private,
     )
 
@@ -118,6 +120,22 @@ def test_every_category_has_a_picture(tmp_path: Path, category: Category) -> Non
     assert f'<use href="#{category}"/>' in page
 
 
+def test_event_with_a_picture_also_shows_its_category(tmp_path: Path) -> None:
+    film = make_timed_event(title="Le Procès", category=Category.CINEMA)
+    build(tmp_path, film, posters={"Le Procès": "posters/1.jpg"})
+    assert '<use href="#cinema"/>' in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_venue_shows_its_icon_or_its_initials(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event())
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert '<span class="icon" aria-hidden="true">SE</span>' in page
+
+    build(tmp_path, make_timed_event(), icons={"salle-exemple": "venues/salle-exemple.webp"})
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert '<img class="icon" src="venues/salle-exemple.webp"' in page
+
+
 def test_day_is_written_in_french() -> None:
     assert format_day(date(2027, 3, 1)) == "lundi 1er mars 2027"
 
@@ -171,7 +189,7 @@ def test_picture_is_a_poster_above_the_title(tmp_path: Path) -> None:
     build(tmp_path, make_timed_event(), picture="pictures/1.webp")
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert page.index('src="pictures/1.webp"') < page.index('<a class="title"')
-    assert "· Théâtre</div>" in page
+    assert "· Théâtre</span>" in page
 
 
 @pytest.mark.parametrize("private", [True, False])

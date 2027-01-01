@@ -237,7 +237,7 @@ def make_poster(content: bytes) -> bytes | None:
     with Image.open(BytesIO(content), formats=FORMATS) as file:
         if file.width > LONGEST * file.height:
             return None
-        image = _remove_margins(_remove_transparency(ImageOps.exif_transpose(file)))
+        image = _remove_margins(remove_transparency(ImageOps.exif_transpose(file)))
     narrowest, widest = POSTER_SHAPES
     if narrowest <= image.width / image.height <= widest:
         poster = ImageOps.fit(image, SIZE)
@@ -261,7 +261,7 @@ def make_poster(content: bytes) -> bytes | None:
     return result.getvalue()
 
 
-def _remove_transparency(image: Image.Image) -> Image.Image:
+def remove_transparency(image: Image.Image) -> Image.Image:
     """Put the image on a white page, for which logos are made."""
     page = Image.new("RGBA", image.size, "white")
     page.alpha_composite(image.convert("RGBA"))

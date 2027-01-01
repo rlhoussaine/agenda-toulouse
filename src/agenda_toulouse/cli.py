@@ -10,6 +10,7 @@ import httpx
 from agenda_toulouse.basemap import draw_basemap
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import run
+from agenda_toulouse.icons import choose_venues, download_icons
 from agenda_toulouse.logging_config import configure_logging
 from agenda_toulouse.models import PARIS, Event, PeriodEvent, TimedEvent
 from agenda_toulouse.pictures import choose_events, download_pictures
@@ -99,8 +100,8 @@ def update(database: Path) -> None:
 @click.option(
     "--private",
     is_flag=True,
-    help="Private preview: show the pictures of all venues, even without their agreement. "
-    "Never put it online.",
+    help="Private preview: show the pictures and logos of all venues, even without their "
+    "agreement. Never put it online.",
 )
 def build(database: Path, output: Path, tmdb_token: str | None, *, private: bool) -> None:
     """Generate the website from the stored agenda."""
@@ -112,14 +113,16 @@ def build(database: Path, output: Path, tmdb_token: str | None, *, private: bool
             with httpx.Client(timeout=30) as client:
                 posters = download_posters(events, output, tmdb_token, now.date(), client)
         with_picture = choose_events(events, private=private, posters=posters)
+        venues = read_venues(connection)
         build_site(
             output,
-            venues=read_venues(connection),
+            venues=venues,
             events=events,
             reports=read_reports(connection),
             now=now,
             posters=posters,
             pictures=download_pictures(with_picture, output),
+            icons=download_icons(choose_venues(venues, private=private), output),
             private=private,
         )
     logger.info("Website written in %s", output)
