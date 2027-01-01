@@ -11,6 +11,7 @@ in one of the two shapes below:
 Only facts are stored (title, dates, venue, link): no description, no image.
 """
 
+import re
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Self
@@ -41,6 +42,14 @@ ParisDatetime = Annotated[AwareDatetime, AfterValidator(_to_paris_time)]
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 
 NonEmptyStr = Annotated[str, Field(min_length=1)]
+
+
+def _remove_control_characters(text: str) -> str:
+    return re.sub(r"[\x00-\x08\x0e-\x1f\x7f]", "", text).strip()
+
+
+# Some websites leave invisible characters in their titles.
+Title = Annotated[NonEmptyStr, AfterValidator(_remove_control_characters)]
 
 
 class Category(StrEnum):
@@ -85,7 +94,7 @@ class Event(_Model):
     """What all events have in common. Collectors return one of its subclasses."""
 
     venue: Slug
-    title: NonEmptyStr
+    title: Title
     category: Category
     url: HttpUrl
 

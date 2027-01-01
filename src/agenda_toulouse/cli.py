@@ -11,7 +11,8 @@ from agenda_toulouse.basemap import draw_basemap
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import run
 from agenda_toulouse.logging_config import configure_logging
-from agenda_toulouse.models import PARIS, Event, PeriodEvent, TimedEvent
+from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
+from agenda_toulouse.posters import download_posters
 from agenda_toulouse.site import build_site
 from agenda_toulouse.storage import (
     open_database,
@@ -89,16 +90,28 @@ def update(database: Path) -> None:
     show_default=True,
     help="Directory of the website, created if needed.",
 )
-def build(database: Path, output: Path) -> None:
+@click.option(
+    "--tmdb-token",
+    envvar="TMDB_TOKEN",
+    help="Key of TMDB, for the posters of the films. Without it, they have a drawing.",
+)
+def build(database: Path, output: Path, tmdb_token: str | None) -> None:
     """Generate the website from the stored agenda."""
     now = datetime.now(PARIS)
     with open_database(database) as connection:
+        events = read_events(connection, now.date())
+        posters = {}
+        if tmdb_token:
+            films = [event.title for event in events if event.category == Category.CINEMA]
+            with httpx.Client(timeout=30) as client:
+                posters = download_posters(films, output, tmdb_token, now.date(), client)
         build_site(
             output,
             venues=read_venues(connection),
-            events=read_events(connection, now.date()),
+            events=events,
             reports=read_reports(connection),
             now=now,
+            posters=posters,
         )
     logger.info("Website written in %s", output)
 

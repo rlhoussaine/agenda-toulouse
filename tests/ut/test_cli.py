@@ -1,6 +1,6 @@
 """Unit tests for the command-line interface."""
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -13,7 +13,7 @@ from agenda_toulouse.__main__ import main as module_entry_point
 from agenda_toulouse.cli import main
 from agenda_toulouse.collectors import COLLECTORS
 from agenda_toulouse.collectors.base import Collector
-from agenda_toulouse.models import Event
+from agenda_toulouse.models import PARIS, Event
 from agenda_toulouse.storage import open_database, read_events, read_reports
 from agenda_toulouse.web import PoliteClient
 
@@ -98,6 +98,32 @@ def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path:
         "etat.html",
         "mentions-legales.html",
     }
+
+
+def test_build_asks_for_the_posters_of_the_films_only(
+    runner: CliRunner, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    asked: list[str] = []
+
+    def fake(titles: list[str], *_args: object) -> dict[str, str]:
+        asked.extend(titles)
+        return {}
+
+    monkeypatch.setattr("agenda_toulouse.cli.download_posters", fake)
+    day = datetime.now(PARIS) + timedelta(days=1)
+    events = [
+        make_timed_event(starts_at=day, title="Un film", category="cinema"),
+        make_timed_event(starts_at=day),
+    ]
+    monkeypatch.setattr(
+        "agenda_toulouse.cli.COLLECTORS", {"a": Collector(make_venue(), lambda _client: events)}
+    )
+    database = str(tmp_path / "agenda.db")
+    runner.invoke(main, ["update", "--database", database])
+    options = ["--database", database, "--output", str(tmp_path / "site"), "--tmdb-token", "key"]
+    result = runner.invoke(main, ["build", *options])
+    assert result.exit_code == 0, result.output
+    assert asked == ["Un film"]
 
 
 def test_basemap_is_written(

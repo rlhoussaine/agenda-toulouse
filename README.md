@@ -35,6 +35,11 @@ tant que ces deux réglages du dépôt ne sont pas faits :
 2. **Settings > Secrets and variables > Actions > Variables** : créer `SITE_ONLINE`, avec la
    valeur `true`.
 
+Pour avoir les affiches de films, créer aussi le secret `TMDB_TOKEN` (**Settings > Secrets and
+variables > Actions > Secrets**) avec le « jeton d'accès en lecture » d'un compte
+[TMDB](https://www.themoviedb.org/settings/api), gratuit pour un site non commercial. Sans lui,
+les films gardent un dessin. En local : `TMDB_TOKEN=… uv run agenda_toulouse build`.
+
 Pour ne pas attendre la nuit : **Actions > Nightly update > Run workflow**. Pour arrêter les
 mises à jour, supprimer `SITE_ONLINE` ; pour retirer le site, **Settings > Pages > Unpublish**.
 GitHub suspend les tâches planifiées d'un dépôt sans activité depuis 60 jours : il suffit alors

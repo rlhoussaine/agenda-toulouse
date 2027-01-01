@@ -18,13 +18,20 @@ l'hébergeur connaît son identité.</p>
 
 <h2>D'où viennent les informations</h2>
 <p>Les titres, les dates et les horaires sont lus chaque nuit sur le site de chaque lieu, vers lequel mène
-chaque événement. Aucun texte de présentation, aucune photo et aucune affiche n'est repris. Les dessins
+chaque événement. Aucun texte de présentation et aucune photo n'est repris. Les dessins
 sont faits pour ce site. Ce site n'est lié à aucun des lieux présentés.</p>
 <p>Le fond de la carte est dessiné à partir de la
 <a href="https://geoservices.ign.fr/bdtopo" target="_blank">BD TOPO de l'IGN</a>, sous Licence Ouverte 2.0.</p>
 
+{% if has_posters %}
+<h2>Affiches de films</h2>
+<p>Les affiches viennent de <a href="https://www.themoviedb.org" target="_blank">TMDB</a> (The Movie
+Database). Elles appartiennent à leurs auteurs, producteurs et distributeurs, et ne servent ici qu'à
+annoncer les séances. <span lang="en">This product uses the TMDB API but is not endorsed or certified by
+TMDB.</span></p>
+{% endif %}
 <h2>Une erreur, une demande</h2>
-<p>Vous représentez un lieu et vous voulez corriger ou retirer ses événements ? Vous avez vu une erreur ?
+<p>Vous représentez un lieu ou un film et vous voulez corriger ou retirer un événement ou une affiche ? Vous avez vu une erreur ?
 Écrivez-nous sur <a href="https://github.com/rlhoussaine/agenda-toulouse/issues" target="_blank">la page de
 suivi du projet</a>. Les demandes de retrait sont acceptées sans condition.</p>
 

@@ -79,3 +79,9 @@ def test_report_succeeds_when_there_is_no_error(error: str | None, *, succeeded:
         venue="salle-exemple", finished_at=datetime(2027, 1, 1, tzinfo=UTC), error=error
     )
     assert report.succeeded is succeeded
+
+
+def test_invisible_characters_are_removed_from_titles() -> None:
+    assert (
+        make_timed_event(title="Naissance \x08des pieuvres\x08").title == "Naissance des pieuvres"
+    )
