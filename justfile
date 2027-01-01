@@ -43,9 +43,12 @@ check:
     uv run ty check
     uv run deptry src/
 
+# CVE-2026-137940 (Pillow) has no fix yet. It is in ImageMath, which we do not use.
+# Remove the exception when Pillow is fixed.
+
 # Security audit of the locked dependencies
 audit:
-    uv run pip-audit --skip-editable
+    uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
 # Run all git hooks (prek) on the entire project
 hooks:
