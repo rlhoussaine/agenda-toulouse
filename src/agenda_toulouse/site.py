@@ -5,6 +5,7 @@
 * ``etat.html``: the status page, with a green or red light per venue.
 * ``mentions-legales.html``: the legal notice.
 * ``fonts/``: the font, served by the website so that no one else sees the visits.
+* ``logos/``: the logo of TMDB, unchanged, which its terms of use ask to show.
 
 This module prepares the data, the templates only display it.
 """
@@ -148,8 +149,9 @@ def build_site(
     for name, content in pages.items():
         html = templates.get_template(name).render(common | content)
         (output / name).write_text(html, encoding="utf-8")
-    with as_file(files("agenda_toulouse") / "fonts") as fonts:
-        copytree(fonts, output / "fonts", dirs_exist_ok=True)
+    for folder in ("fonts", "logos"):
+        with as_file(files("agenda_toulouse") / folder) as source:
+            copytree(source, output / folder, dirs_exist_ok=True)
 
 
 def group_by_day(

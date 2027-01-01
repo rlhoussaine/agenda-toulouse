@@ -13,6 +13,8 @@ repos:
     hooks:
       - id: check-merge-conflict
       - id: end-of-file-fixer
+        # The logo of TMDB must stay as it was given.
+        exclude: ^src/agenda_toulouse/logos/
       - id: trailing-whitespace
       - id: check-toml
       - id: check-yaml

@@ -98,6 +98,7 @@ def test_build_writes_the_website_from_the_database(runner: CliRunner, tmp_path:
         "etat.html",
         "mentions-legales.html",
         "fonts",
+        "logos",
         "pictures",
     }
 

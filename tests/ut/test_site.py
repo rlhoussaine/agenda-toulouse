@@ -151,7 +151,10 @@ def test_film_shows_its_poster_and_the_source_is_named(tmp_path: Path) -> None:
     play = make_timed_event(title="Le Procès", url="https://example.org/piece")
     build(tmp_path, film, posters={"Le Procès": "posters/1.jpg"})
     assert 'src="posters/1.jpg"' in (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert "uses the TMDB API" in (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
+    legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
+    assert "uses the TMDB API" in legal_notice
+    assert 'src="logos/tmdb.svg"' in legal_notice
+    assert (tmp_path / "logos" / "tmdb.svg").is_file()
 
     build(tmp_path, play, posters={"Le Procès": "posters/1.jpg"})
     assert "posters/1.jpg" not in (tmp_path / "index.html").read_text(encoding="utf-8")
