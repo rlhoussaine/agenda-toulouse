@@ -11,6 +11,7 @@ from functools import partial
 from agenda_toulouse.collectors.base import Collector
 from agenda_toulouse.models import Event, Venue
 from agenda_toulouse.readers.city_agenda import SEARCH, read_events
+from agenda_toulouse.readers.visiting_musicians import add_visitors
 from agenda_toulouse.web import PoliteClient
 
 # Slug, name, address, latitude, longitude, words to search, names in the agenda.
@@ -49,7 +50,10 @@ def collect(
     client: PoliteClient, *, slug: str, search: str, places: Collection[str]
 ) -> Sequence[Event]:
     """Read the events of a place."""
-    return read_events(client, venue=slug, search=search, places=places)
+    events = read_events(client, venue=slug, search=search, places=places)
+    if slug == "salle-du-senechal":
+        return add_visitors(events, client, venue=slug, place="sénéchal")
+    return events
 
 
 COLLECTORS = [
