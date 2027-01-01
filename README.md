@@ -40,6 +40,11 @@ variables > Actions > Secrets**) avec le « jeton d'accès en lecture » d'un co
 [TMDB](https://www.themoviedb.org/settings/api), gratuit pour un site non commercial. Sans lui,
 les films gardent un dessin. En local : `TMDB_TOKEN=… uv run agenda_toulouse build`.
 
+Les visuels des lieux (`pictures.py`) ne sont montrés que pour les lieux de la liste
+`AUTHORISED_VENUES`, à compléter quand un lieu donne son accord par écrit. Pour voir le site avec
+tous les visuels, en local seulement : `uv run agenda_toulouse build --private`. Ce résultat ne doit
+être ni mis en ligne ni ajouté au dépôt.
+
 Pour ne pas attendre la nuit : **Actions > Nightly update > Run workflow**. Pour arrêter les
 mises à jour, supprimer `SITE_ONLINE` ; pour retirer le site, **Settings > Pages > Unpublish**.
 GitHub suspend les tâches planifiées d'un dépôt sans activité depuis 60 jours : il suffit alors

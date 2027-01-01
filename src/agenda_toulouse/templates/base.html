@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %}</title>
 <meta name="description" content="{% block description %}{% endblock %}">
+{% if private %}
+<meta name="robots" content="noindex">
+{% endif %}
 {# The font is served by this site. No external font, script or image: visitors are not tracked by anyone. #}
 <style>
 @font-face {
@@ -53,6 +56,9 @@ footer p { max-width: 75ch; }
 {% block main %}{% endblock %}
 </main>
 <footer class="band">
+  {% if private %}
+  <p><strong>Aperçu privé, à ne pas diffuser : des visuels sont montrés avant l'accord des lieux.</strong></p>
+  {% endif %}
   <p>Les dates viennent des sites des lieux, dont chaque titre donne le lien. Eux seuls font foi :
   vérifiez avant de vous déplacer. Mis à jour le {{ generated }}.</p>
   <p>Ce site ne dépose aucun cookie et ne mesure pas votre visite.

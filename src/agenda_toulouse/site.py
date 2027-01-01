@@ -22,7 +22,11 @@ from jinja2 import Environment, PackageLoader, StrictUndefined
 
 from agenda_toulouse.french import format_date, format_day
 from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
+from agenda_toulouse.pictures import Picture
 from agenda_toulouse.venue_map import draw_maps
+
+# Above this width for a height of 1, a picture would lose too much in the frame of a poster.
+WIDEST_POSTER = 0.8
 
 CATEGORY_LABELS = {
     Category.THEATRE: "Théâtre",
@@ -68,6 +72,7 @@ class Entry:
     last_day: date
     when: list[str] = field(default_factory=list)
     poster: str | None = None
+    photo: Picture | None = None
 
 
 def build_site(
@@ -78,6 +83,8 @@ def build_site(
     reports: Sequence[CollectionReport],
     now: datetime,
     posters: Mapping[str, str] | None = None,
+    pictures: Mapping[tuple[str, str], Picture] | None = None,
+    private: bool = False,
 ) -> None:
     """Write the website.
 
@@ -88,6 +95,9 @@ def build_site(
         reports: Last collection of each venue.
         now: Time of the generation, displayed on the pages.
         posters: Address of the poster of each film, by title.
+        pictures: Pictures of the other events, by venue and title.
+        private: Whether this is a private preview, with pictures used before the
+            agreement of the venues. The pages say so.
     """
     venue_by_slug = {venue.slug: venue for venue in venues}
     templates = Environment(
@@ -101,6 +111,7 @@ def build_site(
 
     common = {
         "labels": CATEGORY_LABELS,
+        "private": private,
         "generated": f"{format_day(now.date())} à {now:%H:%M}",
     }
     days = group_by_day(events, venue_by_slug)
@@ -109,6 +120,12 @@ def build_site(
     for entry in lines:
         if entry.category == Category.CINEMA:
             entry.poster = (posters or {}).get(entry.title)
+        picture = (pictures or {}).get((entry.venue.slug, entry.title))
+        if entry.poster is None and picture is not None:
+            if picture.width <= WIDEST_POSTER * picture.height:
+                entry.poster = picture.address
+            else:
+                entry.photo = picture
     line_count = Counter(entry.venue.slug for entry in lines)
     pages = {
         "index.html": {
@@ -125,7 +142,7 @@ def build_site(
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
         },
-        "mentions-legales.html": {"has_posters": bool(posters)},
+        "mentions-legales.html": {"has_posters": bool(posters), "has_pictures": bool(pictures)},
     }
     output.mkdir(parents=True, exist_ok=True)
     for name, content in pages.items():

@@ -65,6 +65,8 @@ details[open] summary { margin-bottom: 8px; }
   margin: 14px 12px 0 14px; -webkit-line-clamp: 7; font-size: clamp(17px, 5.4vw, 21px); line-height: 1.1;
   font-weight: 750; letter-spacing: -.03em;
 }
+.with-photo img { height: auto; max-height: 62%; }
+.with-photo .title { margin-top: 11px; -webkit-line-clamp: 4; font-size: clamp(15px, 4.4vw, 18px); line-height: 1.15; }
 .place, .times { font-size: 14px; line-height: 1.35; }
 .place { color: var(--soft); }
 .times { position: relative; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; margin-top: 2px; font-weight: 500; }
@@ -94,11 +96,15 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 {% macro title(entry) %}
 <a class="title" href="{{ entry.url }}" target="_blank">{{ entry.title }}</a>
 {%- endmacro %}
-{# A film shows its poster. For the other events, the title is the poster. #}
+{# An upright picture is the poster. A wide one is shown whole: the title is below it, inside
+   the poster. Without picture, the title is the poster. #}
 {% macro show(entry) %}
-<div class="poster">
+<div class="poster{{ " with-photo" if entry.photo }}">
   {% if entry.poster %}
   <img src="{{ entry.poster }}" alt="" width="185" height="278" loading="lazy">
+  {% elif entry.photo %}
+  <img src="{{ entry.photo.address }}" alt="" width="{{ entry.photo.width }}" height="{{ entry.photo.height }}" loading="lazy">
+  {{ title(entry) }}
   {% else %}
   {{ title(entry) }}
   <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
