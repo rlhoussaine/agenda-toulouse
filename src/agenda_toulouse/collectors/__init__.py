@@ -37,6 +37,7 @@ from agenda_toulouse.collectors import (
     quai_des_savoirs,
     rex,
     roseraie,
+    saint_exupere,
     saint_raymond,
     sorano,
     studio_55,
@@ -90,6 +91,7 @@ COLLECTORS: dict[str, Collector] = {
         vent_des_signes.COLLECTOR,
         taquin.COLLECTOR,
         *city_places.COLLECTORS,
+        saint_exupere.COLLECTOR,
         *conservatoire.COLLECTORS,
         *libraries.COLLECTORS,
     )
