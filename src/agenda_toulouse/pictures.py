@@ -17,7 +17,7 @@ the venues.
 
 import hashlib
 import logging
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -41,22 +41,16 @@ DIRECTORY = "pictures"
 SIZE = (340, 510)  # Twice the size on a phone, whose screen is precise.
 FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
 
-CITY = "img[src*='//img.openagenda.com/']"
+# The first one is for the websites of the city: museums, libraries, opera...
+DEFAULT_SELECTORS = ("img[src*='//img.openagenda.com/']", "meta[property='og:image']")
 SHOW = "img[src*='/data/spectacles/']"
 SELECTORS = {
     "comedie-de-toulouse": SHOW,
     "le-fil-a-plomb": "img[src*='/uploads/']",
     "le-rex": SHOW,
     "les-abattoirs": "figure.image-container img",
-    "musee-des-augustins": CITY,
-    "musee-saint-raymond": CITY,
-    "museum-de-toulouse": CITY,
-    "quai-des-savoirs": CITY,
-    "theatre-du-capitole": CITY,
     "theatre-du-chien-blanc": "a > img[data-src*='/uploads/']",
 }
-LIBRARIES = ("bibliotheque-", "mediatheque-")
-SOCIAL_NETWORKS = "meta[property='og:image']"
 
 # The image is in one of these attributes: websites load it only when it is visible.
 ATTRIBUTES = ("content", "data-original", "data-lazy-src", "data-src", "src")
@@ -141,8 +135,11 @@ def download_pictures(
 
     # One website at a time would take too long. Each one is still read slowly.
     missing: dict[str, dict[Path, Event]] = defaultdict(dict)
+    titles = Counter(event.url for event in events.values())
     for key, event in events.items():
-        if not files[key].exists():
+        # The picture of a page about several events would be wrong for most of them.
+        alone = titles[event.url] == 1 or event.venue in LISTINGS
+        if alone and not files[key].exists():
             missing[str(event.url.host)][files[key]] = event
     with ThreadPoolExecutor() as threads:
         list(threads.map(lambda website: _download_website(website, delay), missing.values()))
@@ -191,9 +188,12 @@ def _download_website(events: dict[Path, Event], delay: float | None) -> None:
 
 def find_picture(page: str, url: str, venue: str) -> str | None:
     """Return the address of the picture on the page of an event."""
-    default = CITY if venue.startswith(LIBRARIES) else SOCIAL_NETWORKS
-    image = BeautifulSoup(page, "html.parser").select_one(SELECTORS.get(venue, default))
-    return None if image is None else _read_address(image, url)
+    soup = BeautifulSoup(page, "html.parser")
+    selectors = (SELECTORS[venue],) if venue in SELECTORS else DEFAULT_SELECTORS
+    for selector in selectors:
+        if image := soup.select_one(selector):
+            return _read_address(image, url)
+    return None
 
 
 def read_listing(page: str, url: str, listing: Listing) -> dict[str, str]:

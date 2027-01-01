@@ -153,6 +153,15 @@ def test_error_does_not_stop_the_other_pictures(
     assert [title for _, title in download_pictures(events, tmp_path)] == ["good"]
 
 
+def test_page_about_several_events_gives_no_picture(
+    tmp_path: Path, answer: Callable[[dict[str, bytes]], list[str]]
+) -> None:
+    asked = answer({"/spectacle/ubu": PAGE.encode(), "/ubu.png": make_image()})
+    events = [make_timed_event(title=title, url=URL) for title in ("a", "b")]
+    assert download_pictures(choose_events(events, private=True, posters=[]), tmp_path) == {}
+    assert asked == []
+
+
 def test_programme_is_read_once(
     tmp_path: Path, answer: Callable[[dict[str, bytes]], list[str]]
 ) -> None:
