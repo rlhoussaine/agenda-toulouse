@@ -57,6 +57,12 @@ details[open] summary { margin-bottom: 8px; }
   position: absolute; right: 12px; bottom: 12px; width: 34px; height: 34px; fill: none;
   stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
 }
+/* On a picture, a small badge tells the category. It is useless inside a tab. */
+.poster.image svg {
+  right: 8px; bottom: 8px; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--color);
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.in-tab .poster.image svg { display: none; }
 .title {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   font-weight: 700; line-height: 1.25; text-decoration: none; overflow-wrap: break-word;
@@ -68,7 +74,13 @@ details[open] summary { margin-bottom: 8px; }
   font-weight: 750; letter-spacing: -.03em;
 }
 .place, .times { font-size: 14px; line-height: 1.35; }
-.place { color: var(--soft); }
+.place { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--soft); }
+.icon {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
+  background: var(--tile); font-size: 11px; font-weight: 700;
+}
+/* Logos are made for a white page. */
+img.icon { background: #fff; box-shadow: 0 0 0 1px #8883; }
 .times { position: relative; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; margin-top: 2px; font-weight: 500; }
 .times a { padding-block: 4px; text-decoration: none; }
 .times a:hover { text-decoration: underline; }
@@ -103,13 +115,20 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
   <img src="{{ entry.poster }}" alt="" width="185" height="278" loading="lazy">
   {% else %}
   {{ title(entry) }}
-  <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
   {% endif %}
+  <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
 </div>
 {% if entry.poster %}
 {{ title(entry) }}
 {% endif %}
-<div class="place">{{ entry.venue.name }}{% if entry.category != "cinema" %} · {{ labels[entry.category] }}{% endif %}</div>
+<div class="place">
+  {% if entry.venue.slug in icons %}
+  <img class="icon" src="{{ icons[entry.venue.slug] }}" alt="" width="24" height="24" loading="lazy">
+  {% else %}
+  <span class="icon" aria-hidden="true">{{ entry.venue.name | initials }}</span>
+  {% endif %}
+  <span>{{ entry.venue.name }}{% if entry.category != "cinema" %} · {{ labels[entry.category] }}{% endif %}</span>
+</div>
 {%- endmacro %}
 {% block main %}
 {% include "pictures.html" %}
@@ -248,6 +267,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
       : count === 0 ? "Aucun événement ne correspond à ce choix."
       : count === 1 ? "1 événement" : `${count} événements`;
     get("all").hidden = count > 0 || chosen === "" || isEmpty(tab);
+    document.body.classList.toggle("in-tab", tab !== "");
     for (const button of get("tabs").children) {
       button.setAttribute("aria-pressed", button.dataset.tab === tab);
     }
