@@ -45,7 +45,7 @@ SIZE = (340, 510)  # Twice the size on a phone, whose screen is precise.
 POSTER_SHAPES = (0.6, 0.75)  # Width for a height of 1: almost nothing is lost in the frame.
 LONGEST = 4  # A wider image, for a height of 1, is a decoration of the page.
 CLOSE = 10  # Of 255: margins are not always perfectly white...
-CLOSE_COLOUR = 70  # ... and those with a colour can have a pattern.
+CLOSE_COLOUR = 100  # ... and those with a colour can have a pattern or a pale logo.
 STRAIGHT = 0.6  # Share of the points of an edge that belong to a photo.
 PLAIN = 12  # Highest standard deviation of the colours of a plain edge.
 FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
@@ -268,8 +268,11 @@ def _remove_transparency(image: Image.Image) -> Image.Image:
     return page.convert("RGB")
 
 
-def _remove_margins(image: Image.Image) -> Image.Image:
+def _remove_margins(original: Image.Image) -> Image.Image:
     """Cut the plain margins around a photo. A drawing on a plain page does not change."""
+    # On a small copy, the thin lines of a pattern fade into the margin.
+    image = original.copy()
+    image.thumbnail(SIZE)
     colour = image.getpixel((0, 0))
     page = Image.new("RGB", image.size, colour)
     limit = CLOSE if min(ImageStat.Stat(page).mean) > 255 - CLOSE else CLOSE_COLOUR
@@ -280,12 +283,12 @@ def _remove_margins(image: Image.Image) -> Image.Image:
     corners = [(right, 0), (0, bottom), (right, bottom)]
     box = content.getbbox()
     if box is None or any(content.getpixel(corner) for corner in corners):
-        return image
+        return original
     # A little inside the photo: its first points are mixed with the margin.
     inside = max(1, image.width // 100)
     left, top, right, bottom = box[0] + inside, box[1] + inside, box[2] - inside, box[3] - inside
     if right <= left or bottom <= top:
-        return image
+        return original
     edges = [
         (left, top, right, top + 1),
         (left, bottom - 1, right, bottom),
@@ -295,7 +298,10 @@ def _remove_margins(image: Image.Image) -> Image.Image:
     # The edges of a photo are straight: most of their points differ from the margin.
     is_photo = all(ImageStat.Stat(content.crop(edge)).mean[0] > 255 * STRAIGHT for edge in edges)
     has_margin = box != (0, 0, *image.size)
-    return image.crop((left, top, right, bottom)) if is_photo and has_margin else image
+    if not (is_photo and has_margin):
+        return original
+    scale = original.width / image.width
+    return original.crop((left * scale, top * scale, right * scale, bottom * scale))
 
 
 def _make_background(image: Image.Image) -> Image.Image:

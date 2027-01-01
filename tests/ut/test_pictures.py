@@ -150,6 +150,9 @@ def test_edge_with_several_colours_is_continued_by_a_blur() -> None:
 @pytest.mark.parametrize("margin", ["white", "yellow"])
 def test_margins_of_a_photo_are_removed(margin: str) -> None:
     page = Image.new("RGB", (1200, 800), margin)
+    if margin == "yellow":  # With a grid of thin lines.
+        for x in range(50, 1200, 100):
+            page.paste("gray", (x, 0, x + 1, 800))
     page.paste("blue", (400, 100, 880, 780))
     assert is_close(read_poster(page).getpixel((5, 5)), (0, 0, 255))
 
