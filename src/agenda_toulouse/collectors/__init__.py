@@ -13,6 +13,7 @@ from agenda_toulouse.collectors import (
     bikini,
     capitole,
     cartoucherie,
+    cave_poesie,
     chateau_d_eau,
     chien_blanc,
     cinematheque,
@@ -37,7 +38,11 @@ from agenda_toulouse.collectors import (
     roseraie,
     saint_raymond,
     sorano,
+    studio_55,
+    theatre_de_poche,
     utopia,
+    vent_des_signes,
+    violette,
 )
 from agenda_toulouse.collectors.base import Collector
 
@@ -76,6 +81,11 @@ COLLECTORS: dict[str, Collector] = {
         *cartoucherie.COLLECTORS,
         grenier_theatre.COLLECTOR,
         roseraie.COLLECTOR,
+        cave_poesie.COLLECTOR,
+        violette.COLLECTOR,
+        theatre_de_poche.COLLECTOR,
+        studio_55.COLLECTOR,
+        vent_des_signes.COLLECTOR,
         *conservatoire.COLLECTORS,
         *libraries.COLLECTORS,
     )
