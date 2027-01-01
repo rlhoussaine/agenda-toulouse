@@ -6,7 +6,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 from tests.ut.factories import make_timed_event
 
 from agenda_toulouse import pictures, web
@@ -17,8 +17,8 @@ from agenda_toulouse.pictures import (
     choose_events,
     download_pictures,
     find_picture,
+    make_poster,
     read_listing,
-    shrink,
 )
 
 pytestmark = pytest.mark.unit
@@ -92,23 +92,84 @@ def test_pictures_are_read_on_the_programme() -> None:
         <div class="seance"><div class="seance-title">Sans image</div></div>
     """
     assert read_listing(page, URL, LISTINGS["theatre-garonne"]) == {
-        "Çaparle": "https://theatre.example/1.webp"
+        "çaparle": "https://theatre.example/1.webp"
     }
 
 
-@pytest.mark.parametrize("size", [(1200, 800), (800, 1200), (100, 100)])
-def test_picture_is_reduced_and_not_cropped(size: tuple[int, int]) -> None:
-    content = shrink(make_image(*size))
+def test_picture_is_found_by_the_description_of_an_image() -> None:
+    page = '<div class="affiches"><img alt="Roméo hait Juliette (comédie)" src="/romeo.jpg"></div>'
+    assert read_listing(page, URL, LISTINGS["grenier-theatre"]) == {
+        "roméohaitjuliette": "https://theatre.example/romeo.jpg"
+    }
+
+
+def read_poster(image: Image.Image) -> Image.Image:
+    file = BytesIO()
+    image.save(file, "PNG")
+    content = make_poster(file.getvalue())
     assert content is not None
-    with Image.open(BytesIO(content)) as image:
-        assert image.format == "WEBP"
-        assert image.width <= SIZE[0]
-        assert image.height <= SIZE[1]
-        assert image.width / image.height == pytest.approx(size[0] / size[1], abs=0.01)
+    poster = Image.open(BytesIO(content))
+    assert (poster.format, poster.size) == ("WEBP", SIZE)
+    return poster.convert("RGB")
+
+
+def is_close(colour: object, expected: tuple[int, int, int]) -> bool:
+    assert isinstance(colour, tuple)
+    return all(abs(a - b) < 12 for a, b in zip(colour, expected, strict=True))
+
+
+@pytest.mark.parametrize("size", [(1200, 800), (400, 1000), (680, 1000), (100, 100)])
+def test_picture_is_shown_whole_in_a_poster(size: tuple[int, int]) -> None:
+    """The left and right sides would be lost if the picture were cropped."""
+    width, height = size
+    image = Image.new("RGB", size, "blue")
+    image.paste("red", (0, 0, width // 10, height))
+    image.paste("lime", (width - width // 10, 0, width, height))
+    poster = read_poster(image)
+    left = (SIZE[0] - min(SIZE[0], SIZE[1] * width // height)) // 2
+    assert is_close(poster.getpixel((left + 5, 255)), (255, 0, 0))
+    assert is_close(poster.getpixel((170, 255)), (0, 0, 255))
+    assert is_close(poster.getpixel((SIZE[0] - left - 6, 255)), (0, 255, 0))
+
+
+@pytest.mark.parametrize(("size", "band"), [((1200, 800), (170, 5)), ((400, 1000), (335, 255))])
+def test_plain_edge_is_continued(size: tuple[int, int], band: tuple[int, int]) -> None:
+    image = Image.new("RGB", size, "blue")
+    ImageDraw.Draw(image).ellipse((100, 300, 300, 500), fill="red")
+    assert is_close(read_poster(image).getpixel(band), (0, 0, 255))
+
+
+def test_edge_with_several_colours_is_continued_by_a_blur() -> None:
+    image = Image.new("RGB", (1200, 800), "black")
+    ImageDraw.Draw(image).rectangle((600, 0, 1200, 800), fill="red")
+    poster = read_poster(image)
+    left, middle, right = (poster.getpixel((x, 20)) for x in (5, 170, 335))
+    assert left != middle != right
+
+
+@pytest.mark.parametrize("margin", ["white", "yellow"])
+def test_margins_of_a_photo_are_removed(margin: str) -> None:
+    page = Image.new("RGB", (1200, 800), margin)
+    page.paste("blue", (400, 100, 880, 780))
+    assert is_close(read_poster(page).getpixel((5, 5)), (0, 0, 255))
+
+
+def test_drawing_on_a_white_page_keeps_its_margins() -> None:
+    page = Image.new("RGBA", (600, 600), (0, 0, 0, 0))
+    ImageDraw.Draw(page).ellipse((200, 200, 400, 400), fill="blue")
+    poster = read_poster(page)
+    assert is_close(poster.getpixel((5, 255)), (255, 255, 255))
+    assert is_close(poster.getpixel((170, 255)), (0, 0, 255))
+
+
+def test_empty_picture_does_not_stop_the_website() -> None:
+    assert is_close(
+        read_poster(Image.new("RGB", (600, 600), "white")).getpixel((5, 5)), (255, 255, 255)
+    )
 
 
 def test_decoration_of_the_page_is_not_a_picture() -> None:
-    assert shrink(make_image(1024, 43)) is None
+    assert make_poster(make_image(1024, 43)) is None
 
 
 def test_public_website_only_shows_the_venues_that_agreed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -135,8 +196,7 @@ def test_pictures_are_copied_once(
 
     found = download_pictures(make_events("a"), tmp_path)
     [picture] = found.values()
-    assert (picture.width, picture.height) == (340, 227)
-    assert (tmp_path / picture.address).exists()
+    assert (tmp_path / picture).exists()
 
     asked.clear()
     assert download_pictures(make_events("a"), tmp_path) == found
@@ -165,6 +225,15 @@ def test_page_about_several_events_gives_no_picture(
     asked = answer({"/spectacle/ubu": PAGE.encode(), "/ubu.png": make_image()})
     events = [make_timed_event(title=title, url=URL) for title in ("a", "b")]
     assert download_pictures(choose_events(events, private=True, posters=[]), tmp_path) == {}
+    assert asked == []
+
+
+def test_website_that_refuses_to_give_its_pictures_is_left_alone(
+    tmp_path: Path, answer: Callable[[dict[str, bytes]], list[str]]
+) -> None:
+    asked = answer({})
+    event = make_timed_event(url="https://metropole.toulouse.fr/agenda/ubu")
+    assert download_pictures(choose_events([event], private=True, posters=[]), tmp_path) == {}
     assert asked == []
 
 

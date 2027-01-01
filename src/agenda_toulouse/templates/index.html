@@ -51,6 +51,8 @@ details[open] summary { margin-bottom: 8px; }
   border-radius: 10px; background: var(--color); color: var(--on-color);
 }
 .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A white poster stays visible on a white page. */
+.poster.image::after { content: ""; position: absolute; inset: 0; border: 1px solid #8883; border-radius: inherit; }
 .poster svg {
   position: absolute; right: 12px; bottom: 12px; width: 34px; height: 34px; fill: none;
   stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
@@ -65,8 +67,6 @@ details[open] summary { margin-bottom: 8px; }
   margin: 14px 12px 0 14px; -webkit-line-clamp: 7; font-size: clamp(17px, 5.4vw, 21px); line-height: 1.1;
   font-weight: 750; letter-spacing: -.03em;
 }
-.with-photo img { height: auto; max-height: 62%; }
-.with-photo .title { margin-top: 11px; -webkit-line-clamp: 4; font-size: clamp(15px, 4.4vw, 18px); line-height: 1.15; }
 .place, .times { font-size: 14px; line-height: 1.35; }
 .place { color: var(--soft); }
 .times { position: relative; z-index: 1; display: flex; flex-wrap: wrap; column-gap: 12px; margin-top: 2px; font-weight: 500; }
@@ -96,15 +96,11 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 {% macro title(entry) %}
 <a class="title" href="{{ entry.url }}" target="_blank">{{ entry.title }}</a>
 {%- endmacro %}
-{# An upright picture is the poster. A wide one is shown whole: the title is below it, inside
-   the poster. Without picture, the title is the poster. #}
+{# Without picture, the title is the poster. #}
 {% macro show(entry) %}
-<div class="poster{{ " with-photo" if entry.photo }}">
+<div class="poster{{ " image" if entry.poster }}">
   {% if entry.poster %}
   <img src="{{ entry.poster }}" alt="" width="185" height="278" loading="lazy">
-  {% elif entry.photo %}
-  <img src="{{ entry.photo.address }}" alt="" width="{{ entry.photo.width }}" height="{{ entry.photo.height }}" loading="lazy">
-  {{ title(entry) }}
   {% else %}
   {{ title(entry) }}
   <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
@@ -113,7 +109,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 {% if entry.poster %}
 {{ title(entry) }}
 {% endif %}
-<div class="place">{{ entry.venue.name }}{% if not entry.poster %} · {{ labels[entry.category] }}{% endif %}</div>
+<div class="place">{{ entry.venue.name }}{% if entry.category != "cinema" %} · {{ labels[entry.category] }}{% endif %}</div>
 {%- endmacro %}
 {% block main %}
 {% include "pictures.html" %}
