@@ -11,6 +11,7 @@
 This module prepares the data, the templates only display it.
 """
 
+import json
 import re
 import unicodedata
 from collections import defaultdict
@@ -226,9 +227,34 @@ def build_site(
     for name, content in pages.items():
         html = templates.get_template(name).render(common | content)
         (output / name).write_text(html, encoding="utf-8")
+    if accounts:
+        shows = json.dumps(list_shows(lines), ensure_ascii=False)
+        (output / "shows.json").write_text(shows, encoding="utf-8")
     for folder in ("fonts", "logos", "map"):
         with as_file(files("agenda_toulouse") / folder) as source:
             copytree(source, output / folder, dirs_exist_ok=True)
+
+
+def list_shows(entries: Sequence[Entry]) -> dict[str, dict[str, str]]:
+    """Return what the server of the accounts must know of each show, by identifier.
+
+    It keeps them after the last performance, when they have left the pages.
+    """
+    shows: dict[str, dict[str, str]] = {}
+    for entry in entries:
+        first, last = entry.first_day.isoformat(), entry.last_day.isoformat()
+        show = shows.setdefault(
+            entry.show_id,
+            {
+                "title": entry.title,
+                "venue": "Cinéma" if entry.category == Category.CINEMA else entry.venue.name,
+                "first_day": first,
+                "last_day": last,
+            },
+        )
+        show["first_day"] = min(show["first_day"], first)
+        show["last_day"] = max(show["last_day"], last)
+    return shows
 
 
 def group_by_day(

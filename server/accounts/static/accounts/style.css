@@ -52,3 +52,10 @@ ul:is(.choices, .errorlist, .actions, section ul) { padding: 0; list-style: none
 .helptext { color: var(--soft); font-size: 14px; }
 img { max-width: 220px; padding: 10px; background: #fff; border-radius: 12px; }
 footer { margin-top: 56px; padding-block: 20px 40px; color: var(--soft); font-size: 14px; }
+.shows { padding: 0; list-style: none; }
+.shows li { padding-block: 16px; border-top: 1px solid var(--line); }
+.choice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.choice button { min-height: 44px; margin: 0; padding: 8px 14px; font-size: 15px; }
+.choice [aria-pressed=false] { background: var(--tile); color: var(--ink); }
+.choice .plain { padding-inline: 4px; font-weight: 500; }
+.shows .helptext { display: block; }

@@ -1,0 +1,8 @@
+<form method="post" action="{% url 'save_review' %}">
+  {% csrf_token %}<input type="hidden" name="show" value="{{ show.id }}">
+  <strong>{{ show.title }}</strong> <span class="helptext">{{ show.venue }}</span>
+  <div class="choice">
+    {% for opinion in opinions %}<button name="opinion" value="{{ opinion.value }}" aria-pressed="{% if current.opinion == opinion.value %}true{% else %}false{% endif %}">{{ opinion.label }}</button>{% endfor %}
+    {% if current %}<button name="opinion" value="remove" class="plain">Retirer</button>{% else %}<button name="opinion" value="" class="plain">Vu, sans avis</button>{% endif %}
+  </div>
+</form>

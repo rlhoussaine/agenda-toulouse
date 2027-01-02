@@ -7,7 +7,8 @@ chaque nuit ; le serveur ne répond qu'à `/compte/` et `/gestion/`.
 
 - **django-allauth** gère la connexion : code par e-mail, Google, clé d'accès, application
   d'authentification, codes de secours. Rien de tout cela n'est écrit à la main.
-- **Aucun mot de passe.** La base contient l'adresse e-mail, et rien d'autre sur la personne.
+- **Aucun mot de passe.** La base contient l'adresse e-mail, les favoris, les sorties vues
+  et les avis, et rien d'autre sur la personne.
   Le nom et la photo donnés par Google sont oubliés.
 - **PostgreSQL et variables d'environnement** : changer d'hébergeur ne change pas le code. La liste
   des variables est en tête de `config/settings.py`.
@@ -30,4 +31,11 @@ Ouvrir la gestion à un compte, après sa première connexion :
 
 ```bash
 uv run python manage.py make_admin adresse@example.org
+```
+
+Ajouter les spectacles de l'agenda, pour « J'ai vu » et les avis. À refaire après chaque collecte ;
+un spectacle terminé reste dans la base :
+
+```bash
+uv run python manage.py load_shows ../site/shows.json
 ```

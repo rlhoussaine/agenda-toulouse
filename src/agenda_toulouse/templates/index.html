@@ -122,6 +122,9 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
   {{ icon(entry.venue, icons) }}
   <span>{{ entry.venue.name }}{% if entry.category != "cinema" %} · {{ labels[entry.category] }}{% endif %}</span>
 </div>
+{% if accounts %}
+<p class="reviews" data-reviews="{{ entry.show_id }}" hidden></p>
+{% endif %}
 {%- endmacro %}
 {% block main %}
 {% include "pictures.html" %}
@@ -196,6 +199,9 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 {% endblock %}
 {% block script %}
 {% include "favourites.html" %}
+{% if accounts %}
+{% include "reviews.html" %}
+{% endif %}
 <script>
 {
   // The page already contains all events: choosing a day or a filter only hides lines.
