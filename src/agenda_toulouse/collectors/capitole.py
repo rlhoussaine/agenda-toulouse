@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 from agenda_toulouse.collectors.base import Collector
 from agenda_toulouse.models import Category, Event, Venue
+from agenda_toulouse.readers.capitole_tickets import TicketOffice
 from agenda_toulouse.readers.toulouse_city import read_events
 from agenda_toulouse.web import PoliteClient
 
@@ -36,6 +37,7 @@ def collect(client: PoliteClient) -> Sequence[Event]:
         venue=VENUE.slug,
         place=CAPITOLE_PLACE,
         category_by_type=CATEGORY_BY_TYPE,
+        ticket_office=TicketOffice(client),
     )
 
 

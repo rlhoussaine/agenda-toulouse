@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from tests.ut.factories import make_period_event, make_timed_event, make_venue
 
-from agenda_toulouse.models import CollectionReport, Event
+from agenda_toulouse.models import CollectionReport, Event, Seats, TimedEvent
 from agenda_toulouse.storage import (
     open_database,
     read_events,
@@ -73,6 +73,24 @@ def test_failed_collection_keeps_the_events_and_the_error(database: sqlite3.Conn
     assert len(read_events(database, TODAY)) == 1
     (report,) = read_reports(database)
     assert report.error == "HTTP 503"
+
+
+def test_failed_collection_forgets_the_seats(database: sqlite3.Connection) -> None:
+    save(database, make_timed_event(seats=Seats.SOLD_OUT))
+    (event,) = read_events(database, TODAY)
+    assert isinstance(event, TimedEvent)
+    assert event.seats is Seats.SOLD_OUT
+    save(database, error="HTTP 503")
+    assert read_events(database, TODAY) == [make_timed_event()]
+
+
+def test_database_without_seats_is_updated(tmp_path: Path) -> None:
+    path = tmp_path / "agenda.db"
+    with open_database(path) as connection:
+        save(connection, make_timed_event())
+        connection.execute("ALTER TABLE events DROP COLUMN seats")
+    with open_database(path) as connection:
+        assert read_events(connection, TODAY) == [make_timed_event()]
 
 
 def test_venue_is_updated(database: sqlite3.Connection) -> None:

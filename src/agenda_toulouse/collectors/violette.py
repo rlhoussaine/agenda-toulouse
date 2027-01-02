@@ -11,17 +11,28 @@ The calendar has one page per month, with one block per day::
         </a>
       </div>
     </div>
+
+The page of a show tells which of its performances are sold out, or nearly so::
+
+    <select name="seance">
+      <option value="3923">sam. 2 janv. à 10h45 - COMPLET</option>
+      <option value="3925">dim. 3 janv. à 10h45 / 2 places restantes</option>
+    </select>
 """
 
+import logging
 from collections.abc import Sequence
 from datetime import date, datetime
 from urllib.parse import urljoin
 
+import httpx
 from bs4 import BeautifulSoup, Tag
 
 from agenda_toulouse.collectors.base import Collector
-from agenda_toulouse.models import PARIS, Category, Event, TimedEvent, Venue
+from agenda_toulouse.models import PARIS, Category, Event, Seats, TimedEvent, Venue
 from agenda_toulouse.web import PoliteClient
+
+logger = logging.getLogger(__name__)
 
 VENUE = Venue.model_validate(
     {
@@ -44,12 +55,47 @@ def collect(client: PoliteClient) -> Sequence[Event]:
         msg = "No month found on the calendar"
         raise ValueError(msg)
     months = sorted({str(link["href"]).split("=")[-1] for link in links})
-    return [
+    performances = [
         performance
         for month in months
         for performance in read_month(client.get(CALENDAR, {"voirmois": month}).text, month)
         if performance.starts_at.date() >= now.date()
     ]
+    return _add_seats(client, performances)
+
+
+def _add_seats(client: PoliteClient, performances: list[TimedEvent]) -> list[TimedEvent]:
+    """Add what the page of each show says. Each page is read once."""
+    page_by_show = {_read_ids(performance)[0]: str(performance.url) for performance in performances}
+    seats: dict[str, Seats] = {}
+    for page in page_by_show.values():
+        try:
+            seats |= read_seats(client.get(page).text)
+        except httpx.HTTPError as exc:
+            # The dates matter more: without this page, the seats are unknown.
+            logger.warning("Seats unknown for %s: %s", page, exc)
+    return [
+        performance.model_copy(update={"seats": seats.get(_read_ids(performance)[1])})
+        for performance in performances
+    ]
+
+
+def _read_ids(performance: TimedEvent) -> tuple[str, str]:
+    """Return the identifiers of the show and of the performance."""
+    params = httpx.URL(str(performance.url)).params
+    return params["id"], params["s"]
+
+
+def read_seats(page: str) -> dict[str, Seats]:
+    """Return the performances sold out or nearly so, by identifier."""
+    seats = {}
+    for option in BeautifulSoup(page, "html.parser").select("select[name=seance] option"):
+        text = option.get_text().lower()
+        if "complet" in text:
+            seats[str(option["value"])] = Seats.SOLD_OUT
+        elif "restante" in text:
+            seats[str(option["value"])] = Seats.FEW_LEFT
+    return seats
 
 
 def read_month(page: str, month: str) -> list[TimedEvent]:

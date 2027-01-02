@@ -1,0 +1,7 @@
+{# "Complet" or "Dernières places". Nothing when the venue says nothing: we do not know. #}
+{% macro mark(seats) -%}
+{% if seats %} <span class="seats {{ seats }}">{{ seats_labels[seats] }}</span>{% endif %}
+{%- endmacro %}
+{% macro note(read_at) -%}
+« Complet » et « Dernières places » : relevé du {{ read_at }}. Des places peuvent se libérer depuis.
+{%- endmacro %}

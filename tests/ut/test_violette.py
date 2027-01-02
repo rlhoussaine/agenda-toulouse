@@ -5,8 +5,8 @@ from datetime import datetime
 import httpx
 import pytest
 
-from agenda_toulouse.collectors.violette import collect, read_month
-from agenda_toulouse.models import PARIS
+from agenda_toulouse.collectors.violette import collect, read_month, read_seats
+from agenda_toulouse.models import PARIS, Event, Seats, TimedEvent
 from agenda_toulouse.web import PoliteClient
 
 pytestmark = pytest.mark.unit
@@ -33,21 +33,42 @@ def test_month_without_day_is_an_error() -> None:
         read_month("<h1>Nouvelle présentation</h1>", "2027-01")
 
 
-def collect_from(calendar: str) -> list[str]:
+SHOW = """
+<select name="seance">
+  <option value="3923">sam. 2 janv. à 10h45 - COMPLET</option>
+  <option value="3924">sam. 2 janv. à 16h30</option>
+  <option value="3925">dim. 3 janv. à 10h45 / 2 places restantes</option>
+</select>"""
+
+
+def test_seats_of_a_show_are_read() -> None:
+    assert read_seats(SHOW) == {"3923": Seats.SOLD_OUT, "3925": Seats.FEW_LEFT}
+
+
+def collect_from(calendar: str) -> list[Event]:
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/robots.txt":
             return httpx.Response(404)
+        if request.url.path == "/spectacle.html":
+            is_known = request.url.params["id"] == "471"
+            return httpx.Response(200, text=SHOW) if is_known else httpx.Response(500)
         return httpx.Response(200, text=MONTH if request.url.params else calendar)
 
     with PoliteClient(delay=0, transport=httpx.MockTransport(answer)) as client:
-        return [event.title for event in collect(client)]
+        return list(collect(client))
 
 
 def test_every_month_is_read_except_past_days() -> None:
     links = [
         f'<a href="calendrier.html?voirmois={month}">…</a>' for month in ("2020-01", "2099-05")
     ]
-    assert collect_from("".join(links)) == ["La banquise", "Tressages"]
+    events = collect_from("".join(links))
+    assert [event.title for event in events] == ["La banquise", "Tressages"]
+    # The page of the second show is down: its date is kept, its seats are unknown.
+    assert [event.seats for event in events if isinstance(event, TimedEvent)] == [
+        Seats.SOLD_OUT,
+        None,
+    ]
 
 
 def test_calendar_without_month_is_an_error() -> None:

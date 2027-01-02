@@ -5,7 +5,7 @@ from datetime import date, datetime
 import pytest
 
 from agenda_toulouse.collectors.cave_poesie import AGENDA, read_agenda
-from agenda_toulouse.models import PARIS, Category
+from agenda_toulouse.models import PARIS, Category, Seats
 
 pytestmark = pytest.mark.unit
 
@@ -58,6 +58,20 @@ def test_first_time_is_read(hour: str, expected: str) -> None:
 )
 def test_category_comes_from_the_genre(title: str, expected: Category) -> None:
     assert read_agenda(event(title), TODAY)[0].category is expected
+
+
+@pytest.mark.parametrize(
+    ("button", "expected"),
+    [
+        ('<p class="btn-no-resa">complet</p>', Seats.SOLD_OUT),
+        ('<p class="btn-no-resa">entrée libre</p>', None),
+        ("", None),
+    ],
+    ids=["sold out", "free entry", "on sale"],
+)
+def test_seats(button: str, expected: Seats | None) -> None:
+    page = event("TRAB TOUR").replace("</div>", f"{button}</div>")
+    assert read_agenda(page, TODAY)[0].seats is expected
 
 
 def test_past_performances_are_skipped() -> None:

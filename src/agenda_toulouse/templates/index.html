@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "icon.html" import icon %}
+{% from "seats.html" import mark, note with context %}
 {% block title %}Agenda Toulouse{% endblock %}
 {% block description %}Cinéma, théâtre, opéra, concerts, expositions, visites : ce qui se passe chaque jour à Toulouse.{% endblock %}
 {% block day_page %} aria-current="page"{% endblock %}
@@ -37,6 +38,7 @@ select {
 option { color: #111; background: #fff; }
 ::placeholder { color: var(--soft); opacity: 1; }
 #count { margin: 14px 0 0; font-size: 14px; color: var(--soft); }
+.note { max-width: 75ch; margin: 4px 0 0; font-size: 13px; color: var(--soft); }
 #all { padding-block: 10px; text-decoration: underline; }
 section h2 { margin-top: 20px; }
 /* Most days are far below the screen: the browser draws them only when they come near. */
@@ -144,6 +146,9 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 </form>
 <p id="count" role="status"></p>
 <button type="button" id="all" hidden>Voir toutes les dates</button>
+{% if seats_read_at %}
+<p class="note">{{ note(seats_read_at) }}</p>
+{% endif %}
 {% if periods %}
 <section class="periods">
   <details>
@@ -168,7 +173,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
     {{ show(entry) }}
     <div class="times">
     {% for time in entry.when %}
-      <a href="{{ entry.url }}" target="_blank"><time>{{ time }}</time></a>
+      <a href="{{ entry.url }}" target="_blank"><time>{{ time }}</time>{{ mark(entry.seats.get(time)) }}</a>
     {% else %}
       <a href="{{ entry.url }}" target="_blank">Heure sur le site du lieu</a>
     {% endfor %}
@@ -300,7 +305,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
     start.parentElement.classList.toggle("past", start.textContent < time);
   }
   for (const line of document.querySelectorAll(`.day[data-day="${today}"] li`)) {
-    if (!line.querySelector(".times :not(.past, time)")) line.parentElement.append(line);
+    if (!line.querySelector(".times a:not(.past)")) line.parentElement.append(line);
   }
   get("tools").hidden = get("filters").hidden = false;
   showDays();

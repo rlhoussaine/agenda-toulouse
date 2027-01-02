@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from agenda_toulouse.collectors.bikini import read_programme
-from agenda_toulouse.models import Category
+from agenda_toulouse.models import Category, Seats
 
 pytestmark = pytest.mark.unit
 
@@ -62,6 +62,15 @@ def test_category(types: list[dict[str, str]], expected: Category) -> None:
 )
 def test_left_out(changes: dict[str, Any]) -> None:
     assert read_programme(make_page(**changes)) == []
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [("", None), ("full", Seats.SOLD_OUT), ("almost", Seats.FEW_LEFT)],
+)
+def test_seats(status: str, expected: Seats | None) -> None:
+    [event] = read_programme(make_page(status=status))
+    assert event.seats is expected
 
 
 def test_a_changed_page_is_a_failure() -> None:

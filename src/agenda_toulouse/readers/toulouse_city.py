@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, Field
 
 from agenda_toulouse.french import MONTHS
 from agenda_toulouse.models import PARIS, Category, Event, PeriodEvent, TimedEvent
+from agenda_toulouse.readers.capitole_tickets import TicketOffice
 from agenda_toulouse.web import PoliteClient
 
 API_PATH = "/wp-json/wp/v2/onct-events"
@@ -36,6 +37,7 @@ class _Meta(BaseModel):
     end: int = Field(alias="onct-event-end-timestamp")
     # Length of the first performance, in seconds.
     duration: int = Field(alias="onct-event-duration")
+    tickets: str | None = Field(alias="onct-event-registration-link", default=None)
 
 
 def _use_https(link: str) -> str:
@@ -57,6 +59,7 @@ def read_events(
     venue: str,
     place: int | str,
     category_by_type: Mapping[int, Category],
+    ticket_office: TicketOffice | None = None,
 ) -> list[Event]:
     """Read the upcoming performances of a website.
 
@@ -71,6 +74,7 @@ def read_events(
             ``/wp-json/wp/v2/onct-event-type``. When an event has several types,
             the first one of this list wins: exhibitions come last, because a
             visit of an exhibition often has both types.
+        ticket_office: Where to read the seats left, if the venue has one that we can read.
 
     Returns:
         One event per performance, or per exhibition and festival.
@@ -80,12 +84,18 @@ def read_events(
     for show in _read_shows(client, website, place):
         if datetime.fromtimestamp(show.meta.end, PARIS).date() < today:
             continue
-        events += _convert(client, show, venue, _find_category(show, category_by_type))
+        events += _convert(
+            client, show, venue, _find_category(show, category_by_type), ticket_office
+        )
     return [event for event in events if _last_day(event) >= today]
 
 
 def _convert(
-    client: PoliteClient, show: _ApiShow, venue: str, category: Category
+    client: PoliteClient,
+    show: _ApiShow,
+    venue: str,
+    category: Category,
+    ticket_office: TicketOffice | None,
 ) -> list[TimedEvent | PeriodEvent]:
     facts = {
         "venue": venue,
@@ -97,9 +107,13 @@ def _convert(
         first_day = datetime.fromtimestamp(show.meta.start, PARIS).date()
         last_day = datetime.fromtimestamp(show.meta.end, PARIS).date()
         return [PeriodEvent.model_validate(facts | {"first_day": first_day, "last_day": last_day})]
+    performances = _find_performances(client, show)
+    seats = {}
+    if ticket_office and show.meta.tickets:
+        seats = ticket_office.read_seats(show.meta.tickets, performances)
     return [
-        TimedEvent.model_validate(facts | {"starts_at": starts_at})
-        for starts_at in _find_performances(client, show)
+        TimedEvent.model_validate(facts | {"starts_at": starts_at, "seats": seats.get(starts_at)})
+        for starts_at in performances
     ]
 
 

@@ -26,7 +26,7 @@ from typing import Any
 from bs4 import BeautifulSoup
 
 from agenda_toulouse.collectors.base import Collector
-from agenda_toulouse.models import PARIS, Category, Event, TimedEvent, Venue
+from agenda_toulouse.models import PARIS, Category, Event, Seats, TimedEvent, Venue
 from agenda_toulouse.web import PoliteClient
 
 VENUE = Venue.model_validate(
@@ -47,6 +47,7 @@ CATEGORY_BY_TYPE = {
     "Humour": Category.COMEDY,
     "Festival": Category.FESTIVAL,
 }
+SEATS_BY_STATUS = {"full": Seats.SOLD_OUT, "almost": Seats.FEW_LEFT}
 SCRIPT_START = "self.__next_f.push("
 LIST_START = '"events":'
 
@@ -104,6 +105,7 @@ def _read_event(event: dict[str, Any]) -> TimedEvent:
             ),
             "url": f"https://lebikini.com/{starts_at:%Y/%m/%d}/{event['slug']['current']}",
             "starts_at": starts_at,
+            "seats": SEATS_BY_STATUS.get(event["status"]),
         }
     )
 

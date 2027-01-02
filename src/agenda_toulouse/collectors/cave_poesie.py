@@ -18,7 +18,7 @@ from bs4 import BeautifulSoup, Tag
 
 from agenda_toulouse.collectors.base import Collector
 from agenda_toulouse.french import parse_date
-from agenda_toulouse.models import PARIS, Category, Event, TimedEvent, Venue
+from agenda_toulouse.models import PARIS, Category, Event, Seats, TimedEvent, Venue
 from agenda_toulouse.web import PoliteClient
 
 VENUE = Venue.model_validate(
@@ -82,6 +82,8 @@ def _read_performance(block: Tag) -> TimedEvent:
     if hour is None:
         msg = f"No time found in {when.get_text()!r}"
         raise ValueError(msg)
+    state = block.select_one(".btn-no-resa")  # "complet" or "entrée libre"
+    is_sold_out = state is not None and state.get_text(strip=True).lower() == "complet"
     parts = [" ".join(part.split()) for part in heading.get_text().split("|")]
     return TimedEvent.model_validate(
         {
@@ -92,6 +94,7 @@ def _read_performance(block: Tag) -> TimedEvent:
             "starts_at": datetime.combine(
                 parse_date(day.get_text()), time(int(hour[1]), int(hour[2] or 0)), PARIS
             ),
+            "seats": Seats.SOLD_OUT if is_sold_out else None,
         }
     )
 

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "icon.html" import icon %}
+{% from "seats.html" import mark, note with context %}
 {% block title %}Les lieux et leur programme · Agenda Toulouse{% endblock %}
 {% block description %}Tout le programme à venir de chaque théâtre, cinéma, salle de concert et musée de Toulouse, avec la carte des lieux.{% endblock %}
 {% block venue_page %} aria-current="page"{% endblock %}
@@ -54,6 +55,7 @@ option { color: #111; background: #fff; }
 .programme h2 { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; }
 .programme h2 .icon { width: 36px; height: 36px; border-radius: 9px; font-size: 14px; }
 .programme > p { margin: 4px 0; }
+.programme > .note { margin-bottom: 14px; }
 .links { display: flex; flex-wrap: wrap; column-gap: 20px; }
 .links a { padding-block: 10px; font-weight: 600; }
 .back { display: inline-block; padding-block: 12px; font-size: 15px; font-weight: 600; text-decoration: none; }
@@ -75,7 +77,8 @@ option { color: #111; background: #fff; }
 .dates { margin-top: 6px; font-size: 15px; }
 .dates li a { display: inline-block; padding-block: 5px; text-decoration: none; }
 .dates a:hover, .show h3 a:hover { text-decoration: underline; }
-.dates time { margin-left: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hour { display: inline-block; margin-left: 8px; }
+.dates time { font-weight: 700; font-variant-numeric: tabular-nums; }
 summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
 [hidden] { display: none !important; }
 
@@ -94,7 +97,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
   {% for entry in entries %}
   <li data-last="{{ entry.last_day }}">
     {% if entry.first_day == entry.last_day %}
-    <a href="{{ entry.url }}" target="_blank">{{ entry.first_day | short_day(today) }}{% for time in entry.when %}<time>{{ time }}</time>{% endfor %}</a>
+    <a href="{{ entry.url }}" target="_blank">{{ entry.first_day | short_day(today) }}{% for time in entry.when %}<span class="hour"><time>{{ time }}</time>{{ mark(entry.seats.get(time)) }}</span>{% endfor %}</a>
     {% else %}
     <a href="{{ entry.url }}" target="_blank">{{ entry.when | join }}</a>
     {% endif %}
@@ -144,6 +147,9 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
   </p>
   {% if not shows %}
   <p>Rien d'annoncé pour le moment.</p>
+  {% endif %}
+  {% if venue.slug in seats_read_at %}
+  <p class="soft note">{{ note(seats_read_at[venue.slug]) }}</p>
   {% endif %}
   {% for entries in shows %}
   {% set show = entries[0] %}

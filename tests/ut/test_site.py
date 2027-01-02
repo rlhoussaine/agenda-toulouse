@@ -8,7 +8,14 @@ import pytest
 from tests.ut.factories import make_period_event, make_timed_event, make_venue
 
 from agenda_toulouse.french import format_day
-from agenda_toulouse.models import PARIS, Category, CollectionReport, PeriodEvent, TimedEvent
+from agenda_toulouse.models import (
+    PARIS,
+    Category,
+    CollectionReport,
+    PeriodEvent,
+    Seats,
+    TimedEvent,
+)
 from agenda_toulouse.site import (
     CATEGORY_LABELS,
     SHOWN_DATES,
@@ -167,7 +174,7 @@ def test_venue_page_shows_all_the_dates_of_a_show_together(tmp_path: Path) -> No
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
     assert "2 événements à venir" in page
     assert page.count(">Lohengrin</a>") == 1
-    assert ">lun. 1er févr.<time>20:00</time></a>" in page
+    assert '>lun. 1er févr.<span class="hour"><time>20:00</time></span></a>' in page
     assert page.count("<time>20:00</time>") >= len(show)
     assert "<summary>2 autres dates</summary>" in page
 
@@ -180,6 +187,29 @@ def test_venue_page_shows_the_icon_or_the_initials(tmp_path: Path) -> None:
     build(tmp_path, icons={"salle-exemple": "venues/salle-exemple.webp"})
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
     assert '<img class="icon" src="venues/salle-exemple.webp"' in page
+
+
+@pytest.mark.parametrize("name", ["index.html", "lieux.html"])
+def test_seats_are_shown_next_to_the_time_with_the_date_of_reading(
+    tmp_path: Path, name: str
+) -> None:
+    build(
+        tmp_path,
+        make_timed_event(seats=Seats.SOLD_OUT),
+        make_timed_event(starts_at="2027-01-15T22:00:00+01:00"),
+    )
+    page = (tmp_path / name).read_text(encoding="utf-8")
+    assert '<time>20:30</time> <span class="seats complet">Complet</span>' in page
+    assert page.count('<span class="seats') == 1
+    assert "relevé du dimanche 10 janvier 2027 à 04:00" in page
+
+
+@pytest.mark.parametrize("name", ["index.html", "lieux.html"])
+def test_unknown_seats_are_not_mentioned(tmp_path: Path, name: str) -> None:
+    build(tmp_path, make_timed_event())
+    page = (tmp_path / name).read_text(encoding="utf-8")
+    assert "Complet" not in page
+    assert "relevé du" not in page
 
 
 def test_programme_follows_the_dates() -> None:

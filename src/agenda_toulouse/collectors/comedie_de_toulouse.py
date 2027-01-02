@@ -7,15 +7,18 @@ The programme is a single page, with one block per show and all its dates::
       <h3 class="progName"><a href="https://…/celia-pelluet/">CELIA PELLUET</a></h3>
       <p class="progTitle">LES PARTICULES HESITENT AUSSI</p>
     </article>
+
+A sold-out date has ``data-st="Complet"``.
 """
 
+import re
 from collections.abc import Sequence
 from datetime import datetime
 
 from bs4 import BeautifulSoup, Tag
 
 from agenda_toulouse.collectors.base import Collector
-from agenda_toulouse.models import PARIS, Category, Event, TimedEvent, Venue
+from agenda_toulouse.models import PARIS, Category, Event, Seats, TimedEvent, Venue
 from agenda_toulouse.web import PoliteClient
 
 VENUE = Venue.model_validate(
@@ -29,6 +32,8 @@ VENUE = Venue.model_validate(
     }
 )
 PROGRAMME = "https://www.lacomediedetoulouse.com/fr/programmation/"
+
+_SOLD_OUT = re.compile(r"\W*complet\W*", re.IGNORECASE)
 
 
 def collect(client: PoliteClient) -> Sequence[Event]:
@@ -53,9 +58,10 @@ def _read_show(show: Tag) -> list[TimedEvent]:
     # Without this element, the page has changed: the unpacking fails.
     [link] = show.select(".progName a")
     # The name is the comedian, often followed by the title of the show.
-    title = " : ".join(
-        text for part in show.select(".progName, .progTitle") if (text := part.get_text(strip=True))
-    )
+    # For a show entirely sold out, "!! COMPLET !!" takes the place of the title.
+    texts = [part.get_text(strip=True) for part in show.select(".progName, .progTitle")]
+    title = " : ".join(text for text in texts if text and not _SOLD_OUT.fullmatch(text))
+    is_sold_out = any(_SOLD_OUT.fullmatch(text) for text in texts)
     events = []
     for performance in show.select("li[data-from]"):
         hour = str(performance["data-label"]).split(",")[-1].strip()
@@ -68,6 +74,9 @@ def _read_show(show: Tag) -> list[TimedEvent]:
                     "category": Category.COMEDY,
                     "url": link["href"],
                     "starts_at": starts_at.replace(tzinfo=PARIS),
+                    "seats": Seats.SOLD_OUT
+                    if is_sold_out or performance.get("data-st") == "Complet"
+                    else None,
                 }
             )
         )
