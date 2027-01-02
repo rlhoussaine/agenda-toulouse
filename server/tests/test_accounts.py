@@ -1,5 +1,6 @@
 """Sign in, protect and delete an account, as a visitor does."""
 
+import ast
 import re
 import subprocess
 import sys
@@ -18,6 +19,7 @@ from allauth.mfa.totp.internal.auth import (
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.core import mail
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import Client
 
 from accounts.adapters import SocialAccountAdapter
@@ -159,8 +161,34 @@ def test_command_opens_the_administration_to_an_account() -> None:
         call_command("make_admin", "no@example.org")
 
 
+def test_connection_to_the_database_is_always_checked() -> None:
+    names = ("SECRET_KEY", "FIELD_KEY", "HOSTS", "EMAIL_HOST", "EMAIL_HOST_USER")
+    variables = dict.fromkeys((*names, "EMAIL_HOST_PASSWORD", "EMAIL_FROM"), "x")
+    variables["DATABASE_URL"] = "postgresql://a:b@host/name?sslmode=require&channel_binding=require"
+    command = "from config.settings import *; print(DATABASES['default']['OPTIONS'])"
+    result = subprocess.run(
+        [sys.executable, "-c", command], env=variables, capture_output=True, text=True, check=True
+    )
+    options = ast.literal_eval(result.stdout)
+    assert options["sslmode"] == "verify-full"
+    assert options["channel_binding"] == "require"
+
+
 def test_server_does_not_start_without_its_secrets() -> None:
     """Outside development, no default value can be used by mistake."""
     command = [sys.executable, "-c", "import config.settings"]
     result = subprocess.run(command, env={}, capture_output=True, text=True, check=False)
     assert "KeyError: 'SECRET_KEY'" in result.stderr
+
+
+def test_tables_are_closed_to_the_other_roles() -> None:
+    """Hosts can offer the tables on the web, to roles that they create."""
+    with connection.cursor() as cursor:
+        cursor.execute("CREATE ROLE authenticated")
+        cursor.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated")
+        cursor.execute("ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO authenticated")
+        call_command("close_database")
+        cursor.execute("CREATE TABLE later (id int)")
+        for table in ("accounts_user", "later"):
+            cursor.execute("SELECT has_table_privilege('authenticated', %s, 'SELECT')", [table])
+            assert cursor.fetchone() == (False,), table

@@ -44,4 +44,6 @@ site/
 
 # Server
 server/staticfiles/
+server/public/
+server/catalogue.json
 .vercel/
