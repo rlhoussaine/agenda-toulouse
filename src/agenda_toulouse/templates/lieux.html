@@ -1,20 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Carte des lieux · Agenda Toulouse{% endblock %}
-{% block description %}Les théâtres, cinémas, salles de concert et musées de l'agenda, sur une carte de Toulouse.{% endblock %}
+{% from "icon.html" import icon %}
+{% block title %}Les lieux et leur programme · Agenda Toulouse{% endblock %}
+{% block description %}Tout le programme à venir de chaque théâtre, cinéma, salle de concert et musée de Toulouse, avec la carte des lieux.{% endblock %}
+{% block venue_page %} aria-current="page"{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="map/maplibre-gl.css">
 {% endblock %}
 {% block style %}
 #map {
-  height: min(70vh, 640px); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  height: 42svh; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
   background: var(--tile); font: inherit;
 }
 #map .maplibregl-popup { z-index: 3; }
 #map .maplibregl-popup-content {
-  padding: 14px 40px 14px 16px; border-radius: 12px; background: var(--page); font-size: 15px;
+  padding: 8px 48px 8px 16px; border-radius: 12px; background: var(--page); font-size: 15px;
   max-height: 200px; overflow-y: auto;
 }
-#map .maplibregl-popup-content div + div { margin-top: 12px; }
+#map .maplibregl-popup-content a { display: block; padding-block: 10px; }
 #map .maplibregl-popup-close-button { width: 40px; height: 40px; font-size: 22px; color: var(--ink); }
 #map .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--page); }
 #map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--page); }
@@ -24,38 +26,214 @@
 #map .maplibregl-ctrl-group button { width: 40px; height: 40px; }
 #map .maplibregl-ctrl-attrib { background: var(--page); color: var(--soft); font-size: 12px; }
 #map .maplibregl-ctrl-attrib a { color: inherit; }
-ul { list-style: none; margin: 0; padding: 0; columns: 2 320px; column-gap: 40px; }
-li { break-inside: avoid; padding-block: 12px; border-bottom: 1px solid var(--line); scroll-margin-top: 20vh; }
-li:target { background: var(--tile); }
-.address { font-size: 14px; color: var(--soft); }
-li button {
-  float: right; min-height: 44px; margin-left: 12px; padding: 0 14px; border: 1px solid var(--line);
-  border-radius: 22px; background: none; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
+
+main { padding-top: 12px; }
+main ul { list-style: none; margin: 0; padding: 0; }
+.soft { font-size: 14px; color: var(--soft); }
+#filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-block: 10px; background: var(--page); }
+#filters input, #filters select {
+  appearance: none; width: 100%; height: 44px; margin: 0; padding: 0 2px; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-overflow: ellipsis;
 }
-[hidden] { display: none; }
+#filters select {
+  padding-right: 20px; background: no-repeat right 4px center / 12px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+}
+option { color: #111; background: #fff; }
+::placeholder { color: var(--soft); opacity: 1; }
+#list a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center;
+  padding-block: 12px; border-bottom: 1px solid var(--line); text-decoration: none;
+}
+#list a .icon { grid-row: span 2; width: 36px; height: 36px; border-radius: 9px; font-size: 14px; }
+#list strong { font-weight: 650; line-height: 1.25; }
+@media (hover: hover) { #list a:hover strong { text-decoration: underline; } }
+
+/* With JavaScript, a single programme is shown at a time. */
+.programme { scroll-margin-top: calc(42svh + 20px); }
+.programme h2 { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; }
+.programme h2 .icon { width: 36px; height: 36px; border-radius: 9px; font-size: 14px; }
+.programme > p { margin: 4px 0; }
+.links { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.links a { padding-block: 10px; font-weight: 600; }
+.back { display: inline-block; padding-block: 12px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.show {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+.poster {
+  display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden;
+  background: var(--color); color: var(--on-color);
+}
+.poster img { width: 100%; height: 100%; object-fit: cover; }
+.poster svg {
+  width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.show h3 { margin: 0 0 2px; font-size: 17px; line-height: 1.25; font-weight: 700; overflow-wrap: break-word; }
+.show h3 a { text-decoration: none; }
+.dates { margin-top: 6px; font-size: 15px; }
+.dates li a { display: inline-block; padding-block: 5px; text-decoration: none; }
+.dates a:hover, .show h3 a:hover { text-decoration: underline; }
+.dates time { margin-left: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+[hidden] { display: none !important; }
+
+@media (min-width: 900px) {
+  #venues { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; height: calc(100svh - 110px); min-height: 520px; }
+  #map { grid-area: 1 / 2; height: 100%; }
+  #panel { grid-area: 1 / 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 12px; }
+  #filters { position: sticky; top: 0; z-index: 1; padding-top: 0; }
+  .programme { scroll-margin-top: 100px; }
+  .back { position: sticky; top: 0; z-index: 1; display: block; padding-top: 0; background: var(--page); }
+}
 {% endblock %}
-{% block main %}
-<p class="intro">Les {{ rows | length }} lieux de l'agenda. Touchez un point pour voir de quel lieu il s'agit.</p>
-<div id="map" hidden></div>
-<h2>La liste des lieux</h2>
-<ul>
-{% for venue, count in rows %}
-<li id="{{ venue.slug }}" data-name="{{ venue.name }}" data-longitude="{{ venue.longitude }}" data-latitude="{{ venue.latitude }}">
-  <div>
-    <button type="button" aria-label="Voir {{ venue.name }} sur la carte" hidden>Carte</button>
-    <a href="{{ venue.website }}" target="_blank">{{ venue.name }}</a><br>
-    <span class="address">{{ venue.address }}</span><br>
-    {% if count %}
-    <a href="index.html#{{ venue.slug }}">{{ count }} événement{{ "s" if count > 1 }} à venir</a>
+{# The day, then each time. Each one leads to the page of the show. #}
+{% macro dates(entries) %}
+<ul class="dates">
+  {% for entry in entries %}
+  <li data-last="{{ entry.last_day }}">
+    {% if entry.first_day == entry.last_day %}
+    <a href="{{ entry.url }}" target="_blank">{{ entry.first_day | short_day(today) }}{% for time in entry.when %}<time>{{ time }}</time>{% endfor %}</a>
     {% else %}
-    <span class="address">Rien d'annoncé pour le moment</span>
+    <a href="{{ entry.url }}" target="_blank">{{ entry.when | join }}</a>
     {% endif %}
-  </div>
-</li>
-{% endfor %}
+  </li>
+  {% endfor %}
 </ul>
+{% endmacro %}
+{% block main %}
+{% include "pictures.html" %}
+<div id="venues">
+<div id="map" hidden></div>
+<div id="panel">
+<div id="list">
+  <form id="filters" hidden>
+    <input id="search" type="search" aria-label="Rechercher un lieu" placeholder="Rechercher un lieu">
+    <select id="tab" aria-label="Catégorie">
+      <option value="">Tous les lieux</option>
+      {% for tab in tabs %}
+      <option>{{ tab }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <p id="none" class="soft" role="status" hidden>Aucun lieu ne correspond à ce choix.</p>
+  <ul>
+  {% for venue, shows in rows %}
+  {% set venue_tabs = shows | map("first") | map(attribute="category") | map("tab") | unique %}
+  <li data-slug="{{ venue.slug }}" data-name="{{ venue.name }}" data-longitude="{{ venue.longitude }}" data-latitude="{{ venue.latitude }}" data-tabs="{{ venue_tabs | join("|") }}">
+    <a href="#{{ venue.slug }}">
+      {{ icon(venue, icons) }}
+      <strong>{{ venue.name }}</strong>
+      <span class="soft">{% if shows %}{{ shows | length }} événement{{ "s" if shows | length > 1 }} à venir{% else %}Rien d'annoncé pour le moment{% endif %}</span>
+    </a>
+  </li>
+  {% endfor %}
+  </ul>
+</div>
+{% for venue, shows in rows %}
+<section class="programme" id="{{ venue.slug }}">
+  <a class="back" href="#list">‹ Tous les lieux</a>
+  <h2 tabindex="-1">{{ icon(venue, icons) }}<span>{{ venue.name }}</span></h2>
+  <p class="soft">{{ venue.address }}</p>
+  <p class="links">
+    <a href="{{ venue.website }}" target="_blank">Site du lieu</a>
+    {% if shows %}
+    <a href="index.html#{{ venue.slug }}">Voir jour par jour</a>
+    {% endif %}
+  </p>
+  {% if not shows %}
+  <p>Rien d'annoncé pour le moment.</p>
+  {% endif %}
+  {% for entries in shows %}
+  {% set show = entries[0] %}
+  <article class="show" data-category="{{ show.category }}">
+    <div class="poster">
+      {% if show.poster %}
+      <img src="{{ show.poster }}" alt="" width="185" height="278" loading="lazy">
+      {% else %}
+      <svg aria-hidden="true"><use href="#{{ show.category }}"/></svg>
+      {% endif %}
+    </div>
+    <div>
+      <h3><a href="{{ show.url }}" target="_blank">{{ show.title }}</a></h3>
+      <span class="soft">{{ labels[show.category] }}</span>
+      {{ dates(entries[:shown_dates]) }}
+      {% if entries | length > shown_dates %}
+      <details>
+        <summary>{{ entries | length - shown_dates }} autre{{ "s" if entries | length - shown_dates > 1 }} date{{ "s" if entries | length - shown_dates > 1 }}</summary>
+        {{ dates(entries[shown_dates:]) }}
+      </details>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
+</div>
+</div>
 {% endblock %}
 {% block script %}
+<script>
+{
+  // The address tells which venue is shown: "lieux.html#theatre-sorano". So the links of the
+  // list, the map and the "back" button of the browser all work the same way. The map follows
+  // on its own (map/map.js).
+  const get = (id) => document.getElementById(id);
+  const list = get("list");
+  const panel = get("panel");
+  const programmes = [...document.querySelectorAll(".programme")];
+  const simplify = (text) =>
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let place = { page: 0, panel: 0 }; // where the visitor was in the list
+
+  const show = () => {
+    const chosen = programmes.find((programme) => programme.id === location.hash.slice(1));
+    const before = programmes.find((programme) => !programme.hidden);
+    if (chosen && !list.hidden) place = { page: scrollY, panel: panel.scrollTop };
+    for (const programme of programmes) programme.hidden = programme !== chosen;
+    list.hidden = Boolean(chosen);
+    if (chosen) {
+      panel.scrollTop = 0;
+      // On a phone, the programme is below the map: show both.
+      if (getComputedStyle(panel).overflowY !== "auto") chosen.scrollIntoView();
+      chosen.querySelector("h2").focus({ preventScroll: true });
+    } else if (before) {
+      scrollTo(0, place.page);
+      panel.scrollTop = place.panel;
+      list.querySelector(`[data-slug="${before.id}"] a`).focus({ preventScroll: true });
+    }
+  };
+
+  const filter = () => {
+    const search = simplify(get("search").value.trim());
+    const tab = get("tab").value;
+    const venues = [...list.querySelectorAll("li")];
+    for (const venue of venues) {
+      const { name, tabs } = venue.dataset;
+      venue.hidden = !(simplify(name).includes(search) && (!tab || tabs.split("|").includes(tab)));
+    }
+    get("none").hidden = venues.some((venue) => !venue.hidden);
+    document.dispatchEvent(new Event("venues-filtered"));
+  };
+
+  // The page is made once a day: remove the dates that are over since.
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  for (const day of document.querySelectorAll(".dates li")) {
+    if (day.dataset.last < today) day.remove();
+  }
+  for (const event of document.querySelectorAll(".show")) {
+    if (!event.querySelector(".dates li")) event.remove();
+  }
+
+  get("filters").hidden = false;
+  get("filters").addEventListener("input", filter);
+  get("filters").addEventListener("submit", (event) => event.preventDefault());
+  addEventListener("hashchange", show);
+  for (const programme of programmes) programme.hidden = true;
+  show();
+}
+</script>
 <script src="map/pmtiles.js"></script>
 <script type="module" src="map/map.js"></script>
 {% endblock %}

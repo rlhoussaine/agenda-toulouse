@@ -1,4 +1,5 @@
-// Interactive map of the venues. They are read from the list of the page, and everything
+// Interactive map of the venues. They are read from the list of the page, whose address tells
+// which one is chosen ("#theatre-sorano"): a touch on a mark only changes the address. Everything
 // comes from this site: MapLibre draws the map, PMTiles reads the data of OpenStreetMap
 // (toulouse.pmtiles, see basemap.py).
 import * as maplibre from "./maplibre-gl.mjs";
@@ -6,11 +7,28 @@ import * as maplibre from "./maplibre-gl.mjs";
 const box = document.getElementById("map");
 const items = [...document.querySelectorAll("li[data-longitude]")];
 const positionOf = (item) => [Number(item.dataset.longitude), Number(item.dataset.latitude)];
+const findChosen = () => items.find((item) => item.dataset.slug === location.hash.slice(1));
+const toPoints = (shown) => ({
+  type: "FeatureCollection",
+  features: shown.map((item) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: positionOf(item) },
+    properties: { slug: item.dataset.slug, name: item.dataset.name },
+  })),
+});
+const readVenues = () => toPoints(items.filter((item) => !item.hidden));
+// The chosen venue has its own mark and name, on top of the others.
+const isNamed = () => ["all",
+  ["!", ["has", "point_count"]], ["!=", ["get", "slug"], findChosen()?.dataset.slug ?? ""],
+];
+const readChosen = () => toPoints([findChosen()].filter(Boolean));
 
 const AREA = [[1.34, 43.52], [1.53, 43.67]]; // same as in basemap.py
 const CENTRE = { center: [1.4425, 43.602], zoom: 12.6 };
 const NEAREST_ZOOM = 18;
+const VENUE_ZOOM = 15;
 const FONT = ["Hanken Grotesk"];
+const CHOSEN = "#c93a22";
 
 const COLORS = {
   light: {
@@ -53,19 +71,13 @@ function makeStyle(color) {
       },
       venues: {
         type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: items.map((item) => ({
-            type: "Feature",
-            geometry: { type: "Point", coordinates: positionOf(item) },
-            properties: { slug: item.id, name: item.dataset.name },
-          })),
-        },
+        data: readVenues(),
         maxzoom: NEAREST_ZOOM + 1,
         cluster: true,
         clusterRadius: 26,
         clusterMaxZoom: NEAREST_ZOOM, // venues at the same address always share a mark
       },
+      chosen: { type: "geojson", data: readChosen() },
     },
     layers: [
       { id: "ground", type: "background", paint: { "background-color": color.ground } },
@@ -92,7 +104,7 @@ function makeStyle(color) {
       name("places", "places", { "text-size": 14 }, { maxzoom: 15 }),
       {
         id: "venue-names", type: "symbol", source: "venues", minzoom: 13,
-        filter: ["!", ["has", "point_count"]],
+        filter: isNamed(),
         layout: {
           "text-field": ["get", "name"], "text-font": FONT, "text-size": 14, "text-max-width": 9,
           "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.1,
@@ -122,6 +134,21 @@ function makeStyle(color) {
           "text-allow-overlap": true, "text-padding": 5,
         },
         paint: { "text-color": color.mark },
+      },
+      {
+        id: "chosen-mark", type: "circle", source: "chosen",
+        paint: {
+          "circle-color": CHOSEN, "circle-stroke-color": "#ffffff", "circle-stroke-width": 3,
+          "circle-radius": 12,
+        },
+      },
+      {
+        id: "chosen-name", type: "symbol", source: "chosen",
+        layout: {
+          "text-field": ["get", "name"], "text-font": FONT, "text-size": 16, "text-max-width": 12,
+          "text-anchor": "bottom", "text-offset": [0, -1.1], "text-allow-overlap": true,
+        },
+        paint: { "text-color": color.mark, "text-halo-color": color.halo, "text-halo-width": 2.5 },
       },
     ],
   };
@@ -159,22 +186,36 @@ map.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-l
 map.addControl(new maplibre.GeolocateControl({ fitBoundsOptions: { maxZoom: 15 } }), "bottom-left");
 darkMode.addEventListener("change", () => map.setStyle(currentStyle()));
 
-// The details of a venue are those of the list, without the button that leads to the map.
-const popup = new maplibre.Popup({ maxWidth: "280px", offset: 16 });
-function showDetails(shown) {
-  const details = document.createElement("div");
-  for (const item of shown) {
-    const copy = item.firstElementChild.cloneNode(true);
-    copy.querySelector("button").remove();
-    details.append(copy);
+// Show the chosen venue, near enough to read the names of the streets.
+function showChosen() {
+  popup.remove();
+  if (map.getSource("chosen")) {
+    map.getSource("chosen").setData(readChosen());
+    map.setFilter("venue-names", isNamed());
   }
-  popup.setLngLat(positionOf(shown[0])).setDOMContent(details).addTo(map);
+  const item = findChosen();
+  if (item) map.easeTo({ center: positionOf(item), zoom: Math.max(map.getZoom(), VENUE_ZOOM) });
+}
+addEventListener("hashchange", showChosen);
+document.addEventListener("venues-filtered", () => map.getSource("venues")?.setData(readVenues()));
+
+// Several venues can have the same address: the visitor chooses one of them.
+const popup = new maplibre.Popup({ maxWidth: "280px", offset: 16 });
+function askWhich(members) {
+  const links = document.createElement("div");
+  for (const { properties } of members) {
+    const link = document.createElement("a");
+    link.href = `#${properties.slug}`;
+    link.textContent = properties.name;
+    links.append(link);
+  }
+  popup.setLngLat(members[0].geometry.coordinates).setDOMContent(links).addTo(map);
 }
 
 map.on("click", "marks", async ({ features: [mark] }) => {
   const { slug, cluster_id: group } = mark.properties;
   if (group === undefined) {
-    showDetails([document.getElementById(slug)]);
+    location.hash = slug;
     return;
   }
   const venues = map.getSource("venues");
@@ -182,19 +223,9 @@ map.on("click", "marks", async ({ features: [mark] }) => {
   if (zoom <= NEAREST_ZOOM) {
     map.easeTo({ center: mark.geometry.coordinates, zoom });
   } else {
-    const members = await venues.getClusterLeaves(group, items.length, 0);
-    showDetails(members.map((member) => document.getElementById(member.properties.slug)));
+    askWhich(await venues.getClusterLeaves(group, items.length, 0));
   }
 });
 map.on("mouseenter", "marks", () => { map.getCanvas().style.cursor = "pointer"; });
 map.on("mouseleave", "marks", () => { map.getCanvas().style.cursor = ""; });
-
-for (const item of items) {
-  const button = item.querySelector("button");
-  button.hidden = false;
-  button.addEventListener("click", () => {
-    box.scrollIntoView({ block: "center" });
-    map.jumpTo({ center: positionOf(item), zoom: NEAREST_ZOOM });
-    showDetails([item]);
-  });
-}
+showChosen();
