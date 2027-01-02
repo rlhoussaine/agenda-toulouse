@@ -228,8 +228,12 @@ def build_site(
         html = templates.get_template(name).render(common | content)
         (output / name).write_text(html, encoding="utf-8")
     if accounts:
-        shows = json.dumps(list_shows(lines), ensure_ascii=False)
-        (output / "shows.json").write_text(shows, encoding="utf-8")
+        catalogue = {
+            "venues": {venue.slug: venue.name for venue in venues},
+            "shows": list_shows(lines),
+        }
+        content = json.dumps(catalogue, ensure_ascii=False)
+        (output / "catalogue.json").write_text(content, encoding="utf-8")
     for folder in ("fonts", "logos", "map"):
         with as_file(files("agenda_toulouse") / folder) as source:
             copytree(source, output / folder, dirs_exist_ok=True)

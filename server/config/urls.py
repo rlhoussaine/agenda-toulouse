@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from accounts import views
+from audience import views as audience
 from favourites.views import favourites
 from reviews import views as reviews
 
@@ -15,5 +16,7 @@ urlpatterns = [
     path("compte/avis/totaux/", reviews.totals, name="totals"),
     path("compte/supprimer/", views.delete_account, name="delete_account"),
     path("compte/", include("allauth.urls")),
+    path("compte/visite/", audience.count, name="count"),
+    path("gestion/statistiques/", audience.private_statistics, name="statistics"),
     path("gestion/", admin.site.urls),
 ]

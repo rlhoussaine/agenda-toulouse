@@ -1,0 +1,52 @@
+{% extends "allauth/layouts/base.html" %}
+{% load l10n %}
+{% block head_title %}Statistiques{% endblock %}
+{% block content %}
+<h1>Statistiques</h1>
+<nav class="periods" aria-label="Période">
+  {% for period in periods %}<a href="?jours={{ period }}"{% if period == length %} aria-current="page"{% endif %}>{% if period == 365 %}1 an{% else %}{{ period }} jours{% endif %}</a>{% endfor %}
+</nav>
+<dl class="figures">
+  {% for label, total, before in figures %}
+  <div><dt>{{ label }}</dt><dd>{{ total }}</dd><dd class="helptext">{{ before }} sur la période d'avant</dd></div>
+  {% endfor %}
+</dl>
+<h2>Visites par {% if chart.weekly %}semaine{% else %}jour{% endif %}</h2>
+{% if chart.highest %}
+<p class="helptext">Maximum : {{ chart.highest }}</p>
+{% localize off %}
+<svg class="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Visites, détaillées dans le tableau">
+  {% for bar in chart.bars %}
+  <g><title>{{ bar.day|date:"j F Y" }} : {{ bar.total }}</title>
+  <rect class="slot" x="{{ bar.slot }}" y="0" width="{{ bar.slot_width }}" height="100"/>
+  <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}"/></g>
+  {% endfor %}
+</svg>
+{% endlocalize %}
+<p class="ends helptext"><span>{{ chart.first|date:"j F" }}</span><span>aujourd'hui</span></p>
+<details>
+  <summary>Voir les chiffres</summary>
+  <table>
+    {% for bar in chart.bars reversed %}<tr><th scope="row">{{ bar.day|date:"j F Y" }}</th><td>{{ bar.total }}</td></tr>{% endfor %}
+  </table>
+</details>
+{% else %}
+<p>Aucune visite sur cette période.</p>
+{% endif %}
+{% for title, rows in tables %}
+{% if rows %}
+<h2>{{ title }}</h2>
+<table>
+  {% for name, total, share in rows %}
+  <tr><th scope="row">{{ name }}<svg class="bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ share|unlocalize }}" height="1"/></svg></th><td>{{ total }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endfor %}
+<h2>Communauté, depuis le début</h2>
+<dl class="figures">
+  {% for label, total in community %}<div><dt>{{ label }}</dt><dd>{{ total }}</dd></div>{% endfor %}
+</dl>
+<p class="helptext">Une visite est une arrivée sur l'agenda depuis un autre site ou une adresse tapée. Une personne
+qui revient compte plusieurs fois : le site ne reconnaît personne.</p>
+{% endblock %}

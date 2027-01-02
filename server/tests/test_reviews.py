@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from favourites.models import Favourite
-from reviews.models import Opinion, Review, Show
+from reviews.models import Opinion, Review, Show, Venue
 
 pytestmark = pytest.mark.django_db
 
@@ -102,19 +102,23 @@ def test_reviews_are_deleted_with_the_account(signed: Client, user: User) -> Non
 
 
 def test_shows_are_loaded_every_night(tmp_path: Path) -> None:
-    path = tmp_path / "shows.json"
+    path = tmp_path / "catalogue.json"
     for title, first, last in (
         ("Le Cid", "2027-01-10", "2027-01-15"),
         ("LE CID", "2027-01-15", "2027-01-20"),
     ):
         content = {"title": title, "venue": "Sorano", "first_day": first, "last_day": last}
-        path.write_text(json.dumps({"sorano/le-cid": content}), encoding="utf-8")
-        call_command("load_shows", path)
-    path.write_text("{}", encoding="utf-8")
-    call_command("load_shows", path)
+        path.write_text(
+            json.dumps({"venues": {"sorano": title}, "shows": {"sorano/le-cid": content}}),
+            encoding="utf-8",
+        )
+        call_command("load_catalogue", path)
+    path.write_text('{"venues": {}, "shows": {}}', encoding="utf-8")
+    call_command("load_catalogue", path)
     show = Show.objects.get()
     assert (show.title, str(show.first_day), str(show.last_day)) == (
         "LE CID",
         "2027-01-10",
         "2027-01-20",
     )
+    assert Venue.objects.get().name == "LE CID"
