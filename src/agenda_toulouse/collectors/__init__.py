@@ -32,6 +32,7 @@ from agenda_toulouse.collectors import (
     metronum,
     museum,
     nougaro,
+    ombres_blanches,
     paul_dupuy,
     pave,
     paysages_humains,
@@ -44,6 +45,7 @@ from agenda_toulouse.collectors import (
     sorano,
     studio_55,
     taquin,
+    terra_nova,
     theatre_de_poche,
     utopia,
     vent_des_signes,
@@ -98,5 +100,7 @@ COLLECTORS: dict[str, Collector] = {
         *libraries.COLLECTORS,
         paysages_humains.COLLECTOR,
         chameau_sauvage.COLLECTOR,
+        terra_nova.COLLECTOR,
+        ombres_blanches.COLLECTOR,
     )
 }

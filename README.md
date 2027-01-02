@@ -13,7 +13,9 @@ jour, avec des filtres par lieu et par catégorie.
 Chaque nuit, une GitHub Action exécute la chaîne suivante :
 
 1. **Collecte** : un fichier Python par établissement, qui lit l'agenda à la
-   source, sur le site de l'institution elle-même et non chez un agrégateur.
+   source, sur le site de l'institution elle-même et non chez un agrégateur. Exception :
+   deux librairies dont le site refuse les robots, lues là où elles annoncent leurs
+   rencontres (Démosphère, le Marathon des mots).
 2. **Normalisation** : tous les événements sont ramenés au même format, et les
    doublons entre sources sont fusionnés.
 3. **Stockage** : une base SQLite.

@@ -52,9 +52,16 @@ def test_run_reports_a_failure_instead_of_raising(client: PoliteClient, problem:
     assert "panne" in report.error
 
 
+# Robots cannot read the websites of these bookshops: others announce their meetings.
+OTHER_WEBSITES = {
+    "librairie-terra-nova": "toulouse.demosphere.net",
+    "ombres-blanches-internationale": "www.lemarathondesmots.com",
+}
+
+
 @pytest.mark.parametrize("slug", sorted(COLLECTORS))
 def test_collector_reads_the_website_of_its_venue(slug: str) -> None:
-    """Each collector goes through the client and stays on its own website."""
+    """Each collector goes through the client and stays on one website: its own, or a known one."""
     collector = COLLECTORS[slug]
     hosts: set[str] = set()
 
@@ -64,5 +71,5 @@ def test_collector_reads_the_website_of_its_venue(slug: str) -> None:
 
     with PoliteClient(delay=0, transport=httpx.MockTransport(answer)) as client:
         _, report = run(collector, client)
-    assert hosts == {collector.venue.website.host}
+    assert hosts == {OTHER_WEBSITES.get(slug, collector.venue.website.host)}
     assert not report.succeeded
