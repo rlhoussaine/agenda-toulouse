@@ -16,6 +16,7 @@ name = "agenda-toulouse-server"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "django" },
     { name = "django-allauth", extra = ["mfa", "socialaccount"] },
     { name = "psycopg", extra = ["binary"] },
@@ -32,6 +33,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2026.11" },
     { name = "django", specifier = ">=6.1" },
     { name = "django-allauth", extras = ["mfa", "socialaccount"], specifier = ">=65.23" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },

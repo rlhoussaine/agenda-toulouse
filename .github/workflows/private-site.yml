@@ -1,7 +1,8 @@
 name: Private site
 
-# Every night: collect the agenda and send the website to Vercel, where only the allowed
-# people can open it. It is a trial, separate from the public website (nightly.yml).
+# Every night: collect the agenda and send the website to Vercel, with the server of the
+# accounts (server/). Only the allowed people can open it. It is a trial, separate from the
+# public website (nightly.yml).
 #
 # Nothing happens until the secret VERCEL_TOKEN exists
 # (Settings > Secrets and variables > Actions > Secrets).
@@ -77,11 +78,37 @@ jobs:
         run: |
           uv sync --locked --no-default-groups
           uv run --no-sync agenda_toulouse update
-          uv run --no-sync agenda_toulouse build --host vercel --output .vercel/output/static
-          echo '{"version": 3}' > .vercel/output/config.json
+          uv run --no-sync agenda_toulouse build --host vercel --accounts --output server/public
+          mv server/public/catalogue.json server/
 
+      # Only the first time. They are never displayed, and never replaced: a new FIELD_KEY would
+      # lose the second factor of everyone. It can be read again in Vercel, to change host.
+      - name: Create the keys of the server
+        if: steps.token.outputs.found
+        shell: bash # stops if any command of a pipe fails
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          call() {
+            curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
+              "https://api.vercel.com/v10/projects/$VERCEL_PROJECT_ID/env?teamId=$VERCEL_ORG_ID" "$@"
+          }
+          names=$(call | jq --raw-output '.envs[].key')
+          create() {
+            if grep --quiet --line-regexp "$1" <<< "$names"; then return; fi
+            openssl rand -hex 32 | tr -d '\n' \
+              | jq --raw-input --arg key "$1" --arg type "$2" \
+                '{key: $key, value: ., type: $type, target: ["production"]}' \
+              | call --json @- --output /dev/null
+            echo "$1 created"
+          }
+          create SECRET_KEY sensitive
+          create FIELD_KEY encrypted
+
+      # Vercel builds the server itself (server/vercel.json): it alone can read the address of the
+      # database, to update the tables. If that fails, the website of yesterday stays online.
       - name: Send to Vercel
         if: steps.token.outputs.found
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: npx --yes vercel@69.11.0 deploy --prebuilt --prod --yes
+        run: npx --yes vercel@69.11.0 deploy --cwd server --prod --yes

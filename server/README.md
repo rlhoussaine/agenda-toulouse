@@ -41,3 +41,15 @@ un spectacle terminé reste dans la base :
 ```bash
 uv run python manage.py load_catalogue ../site/catalogue.json
 ```
+
+## Mise en ligne
+
+`private-site.yml` envoie chaque nuit les pages (`public/`), le catalogue et ce dossier à Vercel, qui
+construit le serveur et lance les commandes de `vercel.json` :
+
+1. `migrate` met les tables à jour ;
+2. `close_database` retire tout droit sur les tables aux rôles ouverts au web. Certains hébergeurs de
+   bases (Neon, Supabase) peuvent sinon les publier sans passer par ce serveur ;
+3. `load_catalogue` ajoute les lieux et les spectacles.
+
+Les variables se règlent dans Vercel. `SECRET_KEY` et `FIELD_KEY` sont créées au premier envoi.

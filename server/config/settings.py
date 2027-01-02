@@ -19,6 +19,8 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+import certifi
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEVELOPMENT = os.environ.get("DEVELOPMENT") == "1"
 
@@ -88,9 +90,10 @@ DATABASES = {
         "PASSWORD": unquote(_url.password or ""),
         "HOST": _url.hostname,
         "PORT": _url.port or 5432,
-        # Encrypted, and the certificate is checked. The address can say otherwise.
-        "OPTIONS": ({} if DEVELOPMENT else {"sslmode": "verify-full", "sslrootcert": "system"})
-        | dict(parse_qsl(_url.query)),
+        # Encrypted, and the certificate is always checked: the addresses given by the hosts
+        # only ask for "sslmode=require", which accepts any certificate.
+        "OPTIONS": dict(parse_qsl(_url.query))
+        | ({} if DEVELOPMENT else {"sslmode": "verify-full", "sslrootcert": certifi.where()}),
         # The pooler of the host shares its connections between requests.
         "DISABLE_SERVER_SIDE_CURSORS": True,
     }
@@ -160,6 +163,7 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         "OPTIONS": {
             "host": os.environ["EMAIL_HOST"],
+            "port": 587,
             "username": os.environ["EMAIL_HOST_USER"],
             "password": os.environ["EMAIL_HOST_PASSWORD"],
             "use_tls": True,
