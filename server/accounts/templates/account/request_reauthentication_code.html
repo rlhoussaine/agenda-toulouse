@@ -1,0 +1,9 @@
+{% extends "account/base_reauthenticate.html" %}
+{% block reauthenticate_content %}
+<form method="post" action="{% url 'account_request_reauthentication_code' %}">
+  {% csrf_token %}{{ redirect_field }}{{ form.errors }}
+  <label for="{{ form.recipient.id_for_label }}">Envoyer un code à</label>
+  {{ form.recipient }}
+  <button>Recevoir un code</button>
+</form>
+{% endblock %}
