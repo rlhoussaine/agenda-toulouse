@@ -1,5 +1,6 @@
-{# The favourites are kept in the browser of the visitor, and sent to no one. Pages use
-   "favourites.has(id)", and listen to "favourites-changed" to follow the clicks. #}
+{# The favourites are kept in the browser of the visitor. They are sent to the server only if
+   the visitor has an account: see the end of the script. Pages use "favourites.has(id)", and
+   listen to "favourites-changed" to follow the clicks. #}
 <script>
 const favourites = (() => {
   const KEY = "favourites";
@@ -36,6 +37,9 @@ const favourites = (() => {
     }
     saved = changed;
     display();
+    {% if accounts %}
+    change(id, changed[id] ?? null);
+    {% endif %}
   });
   addEventListener("storage", (event) => {
     if (event.key !== KEY && event.key !== null) return;
@@ -45,6 +49,47 @@ const favourites = (() => {
 
   document.documentElement.classList.add("with-favourites");
   display();
+
+  {% if accounts %}
+  // With an account, the server keeps the list. The changes wait in the browser until they are
+  // sent: {"theatre-sorano/le-cid": "2027-01-15"}, or null for a favourite taken away.
+  // "account" is written by the page of the account (server/accounts/static/accounts/account.js).
+  const PENDING = "favourites-pending";
+  const URL = "/compte/favoris/";
+  const readPending = () => JSON.parse(localStorage.getItem(PENDING)) ?? {};
+
+  function change(id, day) {
+    if (!localStorage.getItem("account")) return;
+    localStorage.setItem(PENDING, JSON.stringify({ ...readPending(), [id]: day }));
+    synchronise().catch(() => {});
+  }
+
+  async function synchronise() {
+    if (!localStorage.getItem("account")) return;
+    let answer = await (await fetch(URL)).json();
+    if (!answer.signed_in) return localStorage.removeItem("account");
+    const sent = readPending();
+    if (Object.keys(sent).length) {
+      const headers = { "Content-Type": "application/json", "X-CSRFToken": answer.token };
+      const response = await fetch(URL, { method: "POST", headers, body: JSON.stringify(sent) });
+      if (!response.ok) return; // the changes wait for the next page
+      answer = await response.json();
+    }
+    // What was clicked in the meantime still has to be sent, and wins over the answer.
+    const left = Object.entries(readPending()).filter(([id, day]) => sent[id] !== day);
+    saved = answer.favourites;
+    for (const [id, day] of left) {
+      if (day) saved[id] = day;
+      else delete saved[id];
+    }
+    localStorage.setItem(PENDING, JSON.stringify(Object.fromEntries(left)));
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    display();
+  }
+  // Offline or server down: the favourites of the browser are still there.
+  synchronise().catch(() => {});
+  {% endif %}
+
   return { has: (id) => Object.hasOwn(saved, id) };
 })();
 </script>

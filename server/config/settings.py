@@ -34,6 +34,7 @@ ALLOWED_HOSTS = _read("HOSTS", "localhost,127.0.0.1").split(",")
 
 INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
+    "favourites",
     "accounts.apps.SecureAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",

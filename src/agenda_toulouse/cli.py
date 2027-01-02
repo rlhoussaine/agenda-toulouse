@@ -110,8 +110,19 @@ def update(database: Path) -> None:
     show_default=True,
     help="Who serves the website: the legal notice must name it.",
 )
+@click.option(
+    "--accounts",
+    is_flag=True,
+    help="Link to the accounts: their server (see server/) must be on the same address.",
+)
 def build(
-    database: Path, output: Path, tmdb_token: str | None, *, private: bool, host: str
+    database: Path,
+    output: Path,
+    tmdb_token: str | None,
+    *,
+    private: bool,
+    host: str,
+    accounts: bool,
 ) -> None:
     """Generate the website from the stored agenda."""
     now = datetime.now(PARIS)
@@ -134,6 +145,7 @@ def build(
             icons=download_icons(choose_venues(venues, private=private), output),
             private=private,
             host=host,
+            accounts=accounts,
         )
     logger.info("Website written in %s", output)
 
