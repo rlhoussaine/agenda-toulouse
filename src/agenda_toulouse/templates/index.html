@@ -99,7 +99,7 @@ details[open] summary { margin-bottom: 8px; }
 }
 {% endblock %}
 {% macro attributes(entry) %}
-data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug }}" data-show="{{ entry.show_id }}" data-first="{{ entry.first_day }}" data-last="{{ entry.last_day }}"
+data-category="{{ entry.category }}" data-tabs="{{ entry.tabs | join("|") }}" data-venue="{{ entry.venue.slug }}" data-show="{{ entry.show_id }}" data-first="{{ entry.first_day }}" data-last="{{ entry.last_day }}"
 {%- endmacro %}
 {% macro title(entry) %}
 <a class="title" href="{{ entry.url }}" target="_blank">{{ entry.title }}</a>
@@ -240,7 +240,9 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
       .join("");
   };
 
-  const isEmpty = (name) => name && name !== FAVOURITES && !document.querySelector(`li[data-tab="${name}"]`);
+  const isIn = (line, name) => line.dataset.tabs.split("|").includes(name);
+  const isEmpty = (name) => name && name !== FAVOURITES &&
+    ![...document.querySelectorAll("li[data-tabs]")].some((line) => isIn(line, name));
 
   const update = () => {
     const venue = get("venue").value;
@@ -255,7 +257,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
         line.hidden = !(
           line.dataset.last >= first &&
           line.dataset.first <= last &&
-          (!tab || (tab === FAVOURITES ? favourites.has(line.dataset.show) : line.dataset.tab === tab)) &&
+          (!tab || (tab === FAVOURITES ? favourites.has(line.dataset.show) : isIn(line, tab))) &&
           (!venue || (venue === FAVOURITES ? favourites.has(`lieu/${line.dataset.venue}`) : line.dataset.venue === venue)) &&
           simplify(line.querySelector(".title").textContent).includes(search)
         );

@@ -98,6 +98,8 @@ class Venue(_Model):
     latitude: Annotated[float, Field(ge=43.4, le=43.8)]
     longitude: Annotated[float, Field(ge=1.2, le=1.7)]
     website: HttpUrl
+    # A library or a bookshop: its events also have their own tab.
+    has_books: bool = False
 
 
 class Event(_Model):

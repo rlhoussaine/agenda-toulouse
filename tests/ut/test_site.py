@@ -16,6 +16,7 @@ from agenda_toulouse.models import (
     PeriodEvent,
     Seats,
     TimedEvent,
+    Venue,
 )
 from agenda_toulouse.site import (
     CATEGORY_LABELS,
@@ -42,6 +43,7 @@ def build(
     icons: dict[str, str] | None = None,
     private: bool = False,
     host: str = "github",
+    venue: Venue = VENUES["salle-exemple"],
     accounts: bool = False,
 ) -> None:
     report = CollectionReport(
@@ -49,7 +51,7 @@ def build(
     )
     build_site(
         output,
-        venues=list(VENUES.values()),
+        venues=[venue],
         events=events,
         reports=[report],
         now=datetime(2027, 1, 10, 5, 30, tzinfo=PARIS),
@@ -132,6 +134,28 @@ def test_every_category_has_a_label() -> None:
 
 def test_every_category_is_in_one_tab() -> None:
     assert sorted(category for tab in TABS.values() for category in tab) == sorted(Category)
+
+
+@pytest.mark.parametrize(
+    ("category", "tabs"),
+    [
+        (Category.TALK, "Librairies et bibliothèques"),
+        (Category.CONCERT, "Librairies et bibliothèques|Concerts"),
+    ],
+)
+def test_event_of_a_library_is_in_the_tab_of_the_libraries(
+    tmp_path: Path, category: Category, tabs: str
+) -> None:
+    library = make_venue(has_books=True)
+    build(tmp_path, make_timed_event(category=category), venue=library)
+    for name in ("index.html", "lieux.html"):
+        assert f'data-tabs="{tabs}"' in (tmp_path / name).read_text(encoding="utf-8")
+
+
+def test_library_without_events_is_still_found_on_the_map(tmp_path: Path) -> None:
+    build(tmp_path, venue=make_venue(has_books=True))
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert 'data-tabs="Librairies et bibliothèques"' in page
 
 
 @pytest.mark.parametrize("category", Category)

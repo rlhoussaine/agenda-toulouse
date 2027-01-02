@@ -129,7 +129,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
   <p id="none" class="soft" role="status" hidden>Aucun lieu ne correspond à ce choix.</p>
   <ul>
   {% for venue, shows in rows %}
-  {% set venue_tabs = shows | map("first") | map(attribute="category") | map("tab") | unique %}
+  {% set venue_tabs = shows | map("first") | map(attribute="tabs") | sum(start=[books_tab] if venue.has_books else []) | unique %}
   <li data-slug="{{ venue.slug }}" data-name="{{ venue.name }}" data-longitude="{{ venue.longitude }}" data-latitude="{{ venue.latitude }}" data-tabs="{{ venue_tabs | join("|") }}">
     <a href="#{{ venue.slug }}">
       {{ icon(venue, icons) }}

@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS venues (
     address TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
-    website TEXT NOT NULL
+    website TEXT NOT NULL,
+    has_books INTEGER NOT NULL DEFAULT 0  -- 1 for a library or a bookshop
 );
 CREATE TABLE IF NOT EXISTS events (
     venue TEXT NOT NULL REFERENCES venues (slug),
@@ -63,17 +64,20 @@ def open_database(path: Path) -> Generator[sqlite3.Connection]:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.executescript(SCHEMA)
-        _add_missing_column(connection)
+        _add_missing_columns(connection)
         yield connection
     finally:
         connection.close()
 
 
-def _add_missing_column(connection: sqlite3.Connection) -> None:
-    """Update a database created before the seats were stored."""
+def _add_missing_columns(connection: sqlite3.Connection) -> None:
+    """Update a database created before the seats or the libraries were stored."""
     columns = {row["name"] for row in connection.execute("PRAGMA table_info(events)")}
     if "seats" not in columns:
         connection.execute("ALTER TABLE events ADD COLUMN seats TEXT")
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(venues)")}
+    if "has_books" not in columns:
+        connection.execute("ALTER TABLE venues ADD COLUMN has_books INTEGER NOT NULL DEFAULT 0")
 
 
 def save_collection(
@@ -93,9 +97,11 @@ def save_collection(
     """
     with connection:  # everything is saved, or nothing
         connection.execute(
-            "INSERT INTO venues VALUES (:slug, :name, :address, :latitude, :longitude, :website)"
+            "INSERT INTO venues VALUES"
+            " (:slug, :name, :address, :latitude, :longitude, :website, :has_books)"
             " ON CONFLICT (slug) DO UPDATE SET name = :name, address = :address,"
-            " latitude = :latitude, longitude = :longitude, website = :website",
+            " latitude = :latitude, longitude = :longitude, website = :website,"
+            " has_books = :has_books",
             venue.model_dump(mode="json"),
         )
         connection.execute(

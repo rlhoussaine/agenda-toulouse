@@ -84,18 +84,20 @@ def test_failed_collection_forgets_the_seats(database: sqlite3.Connection) -> No
     assert read_events(database, TODAY) == [make_timed_event()]
 
 
-def test_database_without_seats_is_updated(tmp_path: Path) -> None:
+def test_older_database_is_updated(tmp_path: Path) -> None:
     path = tmp_path / "agenda.db"
     with open_database(path) as connection:
         save(connection, make_timed_event())
         connection.execute("ALTER TABLE events DROP COLUMN seats")
+        connection.execute("ALTER TABLE venues DROP COLUMN has_books")
     with open_database(path) as connection:
+        assert read_venues(connection) == [make_venue()]
         assert read_events(connection, TODAY) == [make_timed_event()]
 
 
 def test_venue_is_updated(database: sqlite3.Connection) -> None:
     save(database)
-    renamed = make_venue(name="Nouveau nom")
+    renamed = make_venue(name="Nouveau nom", has_books=True)
     report = CollectionReport(venue=renamed.slug, finished_at=datetime(2027, 1, 11, tzinfo=UTC))
     save_collection(database, renamed, [], report, TODAY)
     assert read_venues(database) == [renamed]
