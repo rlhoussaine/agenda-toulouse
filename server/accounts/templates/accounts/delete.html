@@ -1,0 +1,8 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Supprimer mon compte{% endblock %}
+{% block content %}
+<h1>Supprimer mon compte</h1>
+<p>Votre adresse et tout ce qui est lié à ce compte seront effacés tout de suite, sans retour possible.</p>
+<form method="post">{% csrf_token %}<button class="danger">Supprimer définitivement</button></form>
+<p><a href="{% url 'account' %}">Garder mon compte</a></p>
+{% endblock %}

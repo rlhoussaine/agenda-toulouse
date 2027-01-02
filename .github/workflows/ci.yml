@@ -84,3 +84,48 @@ jobs:
           name: coverage-${{ matrix.python-version }}
           path: coverage.xml
           if-no-files-found: ignore
+
+  # ── Server (accounts) ────────────────────────────────────────────────────
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      DEVELOPMENT: "1"
+      DATABASE_URL: postgresql://postgres:postgres@localhost/agenda
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - run: uv sync --locked
+
+      - name: Ruff (format + lint)
+        run: |
+          uv run ruff format --check .
+          uv run ruff check --output-format=github .
+
+      - name: Migrations are up to date
+        run: uv run python manage.py makemigrations --check
+
+      - name: Tests
+        run: uv run pytest --cov
+
+      - name: pip-audit
+        run: uv run pip-audit
