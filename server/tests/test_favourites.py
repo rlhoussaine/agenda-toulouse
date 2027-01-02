@@ -55,7 +55,8 @@ def test_each_account_has_its_own_list(signed: Client) -> None:
     ids=["list", "empty", "long", "null-character", "not-a-date"],
 )
 def test_unexpected_content_is_refused(signed: Client, changes: object) -> None:
-    assert send(signed, changes) == {"status": 400}
+    response = signed.post(URL, changes, content_type="application/json")
+    assert (response.status_code, response.content) == (400, b"")
 
 
 def test_number_of_favourites_is_limited(signed: Client, monkeypatch: pytest.MonkeyPatch) -> None:

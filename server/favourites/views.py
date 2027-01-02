@@ -29,8 +29,9 @@ def favourites(request: "HttpRequest") -> "HttpResponse":
     if request.method == "POST":
         try:
             changes = _read_changes(request.body)
-        except ValueError as exc:
-            return HttpResponseBadRequest(str(exc))
+        except ValueError:
+            # Without the reason: it would tell how the server works.
+            return HttpResponseBadRequest()
         _save(request.user, changes)
     return JsonResponse(
         {
