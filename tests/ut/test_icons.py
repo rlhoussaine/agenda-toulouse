@@ -36,7 +36,12 @@ def serve(monkeypatch: pytest.MonkeyPatch, pages: dict[str, bytes]) -> list[str]
     def respond(request: httpx.Request) -> httpx.Response:
         asked.append(str(request.url))
         content = pages.get(str(request.url))
-        return httpx.Response(404 if content is None else 200, content=content or b"")
+        kind = {".png": "image/png", ".svg": "image/svg+xml"}.get(
+            request.url.path[-4:], "text/html"
+        )
+        return httpx.Response(
+            404 if content is None else 200, content=content or b"", headers={"content-type": kind}
+        )
 
     def make_client(**_: float) -> web.PoliteClient:
         return web.PoliteClient(delay=0, transport=httpx.MockTransport(respond))
@@ -87,6 +92,28 @@ def test_small_icon_is_refused() -> None:
     assert make_icon(make_image(size=16)) == b""
 
 
+def test_drawing_is_read() -> None:
+    drawing = (
+        b'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">'
+        b'<rect width="9" height="9" fill="red"/></svg>'
+    )
+    with Image.open(BytesIO(make_icon(drawing))) as icon:
+        assert icon.size == SIZE
+        red, _, blue = ImageStat.Stat(icon.convert("RGB")).mean
+    assert red > 240
+    assert blue < 20
+
+
+@pytest.mark.parametrize(("colour", "page"), [("white", 0), ("navy", 255)])
+def test_page_contrasts_with_the_logo(colour: str, page: int) -> None:
+    logo = Image.new("RGBA", (200, 200))
+    logo.paste(colour, (0, 80, 200, 120))
+    file = BytesIO()
+    logo.save(file, "PNG")
+    with Image.open(BytesIO(make_icon(file.getvalue()))) as icon:
+        assert icon.convert("L").getpixel((0, 0)) == pytest.approx(page, abs=5)
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
@@ -134,6 +161,34 @@ def test_icons_are_downloaded_once(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert download_icons(venues[:1], tmp_path, delay=0) == {"salle": "venues/salle.webp"}
     assert asked == []
     assert [file.name for file in (tmp_path / "venues").iterdir()] == ["salle.webp"]
+
+
+def test_logo_is_read_at_its_own_address(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    venues = [
+        make_venue(slug=slug, website="https://metropole.toulouse.fr/agenda")
+        for slug in ("image", "site", "en-panne", "mairie")
+    ]
+    monkeypatch.setattr(
+        icons,
+        "ADDRESSES",
+        {
+            "image": "https://image.example/logo.png",
+            "site": "https://site.example/",
+            "en-panne": "https://panne.example/logo.svg",
+        },
+    )
+    asked = serve(
+        monkeypatch,
+        {
+            "https://image.example/logo.png": make_image(),
+            "https://site.example/": PAGE,
+            "https://site.example/icon.png": make_image("blue"),
+            "https://panne.example/logo.svg": b"<svg",
+        },
+    )
+    chosen = choose_venues(venues, private=True)
+    assert set(download_icons(chosen, tmp_path)) == {"image", "site"}
+    assert not any("metropole.toulouse.fr" in address for address in asked)
 
 
 def test_icon_of_the_maker_of_two_websites_is_ignored(
