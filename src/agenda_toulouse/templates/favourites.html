@@ -1,0 +1,50 @@
+{# The favourites are kept in the browser of the visitor, and sent to no one. Pages use
+   "favourites.has(id)", and listen to "favourites-changed" to follow the clicks. #}
+<script>
+const favourites = (() => {
+  const KEY = "favourites";
+
+  // Read each time: another tab may have changed them. {"theatre-sorano/le-cid": "2027-01-15"},
+  // with the day when it was added.
+  const read = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) ?? {};
+    } catch {
+      return {}; // storage refused by the browser, or unreadable
+    }
+  };
+  let saved = read();
+
+  const display = () => {
+    for (const button of document.querySelectorAll("[data-favourite]")) {
+      button.setAttribute("aria-pressed", Object.hasOwn(saved, button.dataset.favourite));
+    }
+    document.dispatchEvent(new Event("favourites-changed"));
+  };
+
+  document.addEventListener("click", (event) => {
+    const id = event.target.closest("[data-favourite]")?.dataset.favourite;
+    if (!id) return;
+    const changed = read();
+    if (Object.hasOwn(changed, id)) delete changed[id];
+    else changed[id] = new Date().toISOString().slice(0, 10);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(changed));
+    } catch {
+      alert("Votre navigateur refuse de garder les favoris (navigation privée ?).");
+      return;
+    }
+    saved = changed;
+    display();
+  });
+  addEventListener("storage", (event) => {
+    if (event.key !== KEY && event.key !== null) return;
+    saved = read();
+    display();
+  });
+
+  document.documentElement.classList.add("with-favourites");
+  display();
+  return { has: (id) => Object.hasOwn(saved, id) };
+})();
+</script>

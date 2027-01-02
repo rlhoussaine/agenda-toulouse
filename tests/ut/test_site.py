@@ -24,6 +24,7 @@ from agenda_toulouse.site import (
     group_by_day,
     group_by_show,
     list_periods,
+    make_show_id,
 )
 
 pytestmark = pytest.mark.unit
@@ -284,3 +285,33 @@ def test_private_preview_says_that_it_is_private(tmp_path: Path, *, private: boo
     notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert ("à ne pas diffuser" in notice) is private
     assert ("avec l'accord écrit des lieux" in notice) is not private
+
+
+@pytest.mark.parametrize(
+    ("venue", "title", "category", "expected"),
+    [
+        ("salle-exemple", "L'Été à Toulouse !", Category.THEATRE, "salle-exemple/l-ete-a-toulouse"),
+        (
+            "salle-exemple",
+            "L\u2019ÉTÉ À TOULOUSE",
+            Category.THEATRE,
+            "salle-exemple/l-ete-a-toulouse",
+        ),
+        ("salle-exemple", "Le Cid", Category.CINEMA, "film/le-cid"),
+        ("salle-exemple", "七人の侍", Category.THEATRE, "salle-exemple/七人の侍"),
+    ],
+)
+def test_show_keeps_its_identifier(
+    venue: str, title: str, category: Category, expected: str
+) -> None:
+    assert make_show_id(venue, title, category) == expected
+
+
+def test_show_and_venue_can_be_favourites(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event())
+    agenda = (tmp_path / "index.html").read_text(encoding="utf-8")
+    venues = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert 'data-show="salle-exemple/le-cid"' in agenda
+    assert 'data-favourite="salle-exemple/le-cid"' in agenda
+    assert 'data-favourite="salle-exemple/le-cid"' in venues
+    assert 'data-favourite="lieu/salle-exemple"' in venues

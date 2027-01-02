@@ -11,6 +11,8 @@
 This module prepares the data, the templates only display it.
 """
 
+import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -84,6 +86,27 @@ class Entry:
     poster: str | None = None
     # Seats left, by time. Unknown for the times that are missing.
     seats: dict[str, Seats] = field(default_factory=dict)
+
+    @property
+    def show_id(self) -> str:
+        """Identifier of the show, see :func:`make_show_id`."""
+        return make_show_id(self.venue.slug, self.title, self.category)
+
+
+def make_show_id(venue: str, title: str, category: Category) -> str:
+    """Return an identifier that stays the same from one night to the next.
+
+    The events are collected again every night, so their place in the database means nothing.
+    The favourites of a visitor follow the show, not one of its dates: "theatre-sorano/le-cid".
+    A film is the same one in every cinema: "film/le-cid".
+
+    Accents, capitals and punctuation are ignored, because the websites often correct them.
+    """
+    decomposed = unicodedata.normalize("NFKD", title.lower())
+    letters = "".join(letter for letter in decomposed if not unicodedata.combining(letter))
+    # A title without any Latin letter is kept as it is.
+    name = re.sub(r"[^a-z0-9]+", "-", letters).strip("-") or title
+    return f"{'film' if category == Category.CINEMA else venue}/{name}"
 
 
 def build_site(

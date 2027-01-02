@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "icon.html" import icon %}
+{% from "favourite.html" import favourite %}
 {% from "seats.html" import mark, note with context %}
 {% block title %}Agenda Toulouse{% endblock %}
 {% block description %}Cinéma, théâtre, opéra, concerts, expositions, visites : ce qui se passe chaque jour à Toulouse.{% endblock %}
@@ -67,6 +68,12 @@ details[open] summary { margin-bottom: 8px; }
   box-shadow: 0 0 0 1.5px #fff;
 }
 .in-tab .poster.image svg { display: none; }
+/* Above the link that covers the whole poster. */
+.poster .favourite { position: absolute; left: 2px; bottom: 0; z-index: 1; }
+.poster .favourite svg { position: static; width: 28px; height: 28px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+/* Red would not be seen on the red of the theatre. */
+.poster:not(.image) [aria-pressed=true] svg { fill: currentColor; stroke: currentColor; }
+.poster.image .favourite svg { display: block; padding: 5px; border-radius: 50%; background: #fff; color: #111; }
 .title {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   font-weight: 700; line-height: 1.25; text-decoration: none; overflow-wrap: break-word;
@@ -92,7 +99,7 @@ details[open] summary { margin-bottom: 8px; }
 }
 {% endblock %}
 {% macro attributes(entry) %}
-data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug }}" data-first="{{ entry.first_day }}" data-last="{{ entry.last_day }}"
+data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category] }}" data-venue="{{ entry.venue.slug }}" data-show="{{ entry.show_id }}" data-first="{{ entry.first_day }}" data-last="{{ entry.last_day }}"
 {%- endmacro %}
 {% macro title(entry) %}
 <a class="title" href="{{ entry.url }}" target="_blank">{{ entry.title }}</a>
@@ -106,6 +113,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
   {{ title(entry) }}
   {% endif %}
   <svg aria-hidden="true"><use href="#{{ entry.category }}"/></svg>
+  {{ favourite(entry.show_id, entry.title) }}
 </div>
 {% if entry.poster %}
 {{ title(entry) }}
@@ -121,6 +129,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 <div id="tools" hidden>
 <div id="tabs">
   <button type="button" data-tab="">Tout</button>
+  <button type="button" data-tab="favourites">Favoris</button>
   {% for tab in tabs %}
   <button type="button" data-tab="{{ tab }}">{{ tab }}</button>
   {% endfor %}
@@ -138,6 +147,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 <form id="filters" hidden>
   <select id="venue" aria-label="Lieu">
     <option value="">Tous les lieux</option>
+    <option value="favourites">Mes lieux favoris</option>
     {% for venue in venues %}
     <option value="{{ venue.slug }}">{{ venue.name }}</option>
     {% endfor %}
@@ -185,6 +195,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 {% endfor %}
 {% endblock %}
 {% block script %}
+{% include "favourites.html" %}
 <script>
 {
   // The page already contains all events: choosing a day or a filter only hides lines.
@@ -205,6 +216,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
 
   let chosen = today; // "" means all dates
   let tab = ""; // "" means all categories
+  const FAVOURITES = "favourites"; // value of the tab and of the choice of venue
 
   const label = (day) => {
     if (day === "") return "Toutes";
@@ -222,7 +234,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
       .join("");
   };
 
-  const isEmpty = (name) => name && !document.querySelector(`li[data-tab="${name}"]`);
+  const isEmpty = (name) => name && name !== FAVOURITES && !document.querySelector(`li[data-tab="${name}"]`);
 
   const update = () => {
     const venue = get("venue").value;
@@ -237,8 +249,8 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
         line.hidden = !(
           line.dataset.last >= first &&
           line.dataset.first <= last &&
-          (!tab || line.dataset.tab === tab) &&
-          (!venue || line.dataset.venue === venue) &&
+          (!tab || (tab === FAVOURITES ? favourites.has(line.dataset.show) : line.dataset.tab === tab)) &&
+          (!venue || (venue === FAVOURITES ? favourites.has(`lieu/${line.dataset.venue}`) : line.dataset.venue === venue)) &&
           simplify(line.querySelector(".title").textContent).includes(search)
         );
         if (!line.hidden) visible += 1;
@@ -252,10 +264,12 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
     if (details) details.open = Boolean(tab || venue || search) || shows === 0;
     get("count").textContent =
       isEmpty(tab) ? "Aucun lieu de cette catégorie n'est encore dans l'agenda."
+      : count === 0 && tab === FAVOURITES ? "Aucun favori à venir pour ce choix. Touchez le cœur d'un événement pour le retrouver ici."
+      : count === 0 && venue === FAVOURITES ? "Aucun événement dans vos lieux favoris. Touchez le cœur d'un lieu, dans « Par lieu », pour l'ajouter."
       : count === 0 ? "Aucun événement ne correspond à ce choix."
       : count === 1 ? "1 événement" : `${count} événements`;
     get("all").hidden = count > 0 || chosen === "" || isEmpty(tab);
-    document.body.classList.toggle("in-tab", tab !== "");
+    document.body.classList.toggle("in-tab", tab !== "" && tab !== FAVOURITES);
     for (const button of get("tabs").children) {
       button.setAttribute("aria-pressed", button.dataset.tab === tab);
     }
@@ -278,7 +292,9 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
     const button = event.target.closest("button");
     if (!button) return;
     tab = button.dataset.tab;
-    update();
+    // A favourite may be in several weeks: show all the dates.
+    if (tab === FAVOURITES && chosen) choose("");
+    else update();
   });
   get("days").addEventListener("click", (event) => {
     const button = event.target.closest("button");
@@ -298,6 +314,7 @@ data-category="{{ entry.category }}" data-tab="{{ tab_by_category[entry.category
     if (get("search").value && chosen) choose("");
   });
   get("filters").addEventListener("input", update);
+  document.addEventListener("favourites-changed", update);
   get("filters").addEventListener("submit", (event) => event.preventDefault());
 
   // Performances already started today: shows with no other one go to the end of the day.

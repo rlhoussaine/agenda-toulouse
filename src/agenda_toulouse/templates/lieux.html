@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "icon.html" import icon %}
+{% from "favourite.html" import favourite %}
 {% from "seats.html" import mark, note with context %}
 {% block title %}Les lieux et leur programme · Agenda Toulouse{% endblock %}
 {% block description %}Tout le programme à venir de chaque théâtre, cinéma, salle de concert et musée de Toulouse, avec la carte des lieux.{% endblock %}
@@ -54,6 +55,10 @@ option { color: #111; background: #fff; }
 .programme { scroll-margin-top: calc(42svh + 20px); }
 .programme h2 { display: flex; align-items: center; gap: 12px; margin: 12px 0 8px; }
 .programme h2 .icon { width: 36px; height: 36px; border-radius: 9px; font-size: 14px; }
+.programme h2 .favourite { margin-left: auto; }
+.show { position: relative; }
+.show h3 { padding-right: 44px; }
+.show .favourite { position: absolute; top: 6px; right: 0; }
 .programme > p { margin: 4px 0; }
 .programme > .note { margin-bottom: 14px; }
 .links { display: flex; flex-wrap: wrap; column-gap: 20px; }
@@ -115,6 +120,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
     <input id="search" type="search" aria-label="Rechercher un lieu" placeholder="Rechercher un lieu">
     <select id="tab" aria-label="Catégorie">
       <option value="">Tous les lieux</option>
+      <option value="favourites">Mes lieux favoris</option>
       {% for tab in tabs %}
       <option>{{ tab }}</option>
       {% endfor %}
@@ -137,7 +143,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
 {% for venue, shows in rows %}
 <section class="programme" id="{{ venue.slug }}">
   <a class="back" href="#list">‹ Tous les lieux</a>
-  <h2 tabindex="-1">{{ icon(venue, icons) }}<span>{{ venue.name }}</span></h2>
+  <h2 tabindex="-1">{{ icon(venue, icons) }}<span>{{ venue.name }}</span>{{ favourite("lieu/" ~ venue.slug, venue.name) }}</h2>
   <p class="soft">{{ venue.address }}</p>
   <p class="links">
     <a href="{{ venue.website }}" target="_blank">Site du lieu</a>
@@ -163,6 +169,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
     </div>
     <div>
       <h3><a href="{{ show.url }}" target="_blank">{{ show.title }}</a></h3>
+      {{ favourite(show.show_id, show.title) }}
       <span class="soft">{{ labels[show.category] }}</span>
       {{ dates(entries[:shown_dates]) }}
       {% if entries | length > shown_dates %}
@@ -180,6 +187,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
 </div>
 {% endblock %}
 {% block script %}
+{% include "favourites.html" %}
 <script>
 {
   // The address tells which venue is shown: "lieux.html#theatre-sorano". So the links of the
@@ -216,8 +224,10 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
     const tab = get("tab").value;
     const venues = [...list.querySelectorAll("li")];
     for (const venue of venues) {
-      const { name, tabs } = venue.dataset;
-      venue.hidden = !(simplify(name).includes(search) && (!tab || tabs.split("|").includes(tab)));
+      const { name, slug, tabs } = venue.dataset;
+      const chosen =
+        !tab || (tab === "favourites" ? favourites.has(`lieu/${slug}`) : tabs.split("|").includes(tab));
+      venue.hidden = !(chosen && simplify(name).includes(search));
     }
     get("none").hidden = venues.some((venue) => !venue.hidden);
     document.dispatchEvent(new Event("venues-filtered"));
@@ -235,6 +245,7 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
   get("filters").hidden = false;
   get("filters").addEventListener("input", filter);
   get("filters").addEventListener("submit", (event) => event.preventDefault());
+  document.addEventListener("favourites-changed", filter);
   addEventListener("hashchange", show);
   for (const programme of programmes) programme.hidden = true;
   show();

@@ -1,0 +1,6 @@
+{# Button to keep a show or a venue. It only works with JavaScript, which shows it: see
+   favourites.html. The identifier is "theatre-sorano/le-cid" for a show, "lieu/theatre-sorano"
+   for a venue. #}
+{% macro favourite(id, name) %}
+<button type="button" class="favourite" data-favourite="{{ id }}" aria-pressed="false" aria-label="Favori : {{ name }}"><svg aria-hidden="true"><use href="#heart"/></svg></button>
+{%- endmacro %}

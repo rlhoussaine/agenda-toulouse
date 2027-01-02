@@ -64,6 +64,10 @@ img.icon { background: #fff; box-shadow: 0 0 0 1px #8883; }
 [data-category=visite], [data-category=conference] { --color: #bfe0f2; --on-color: #0e3347; }
 [data-category=atelier] { --color: #ffb38f; --on-color: #45190a; }
 [data-category=autre] { --color: #e4dccd; --on-color: #3a3020; }
+.favourite { display: none; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.with-favourites .favourite { display: grid; place-items: center; width: 44px; height: 44px; }
+.favourite svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.favourite[aria-pressed=true] svg { fill: #e0334c; stroke: #e0334c; }
 {% block style %}{% endblock %}
 </style>
 </head>
