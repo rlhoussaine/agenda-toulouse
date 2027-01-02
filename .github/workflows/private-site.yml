@@ -1,0 +1,87 @@
+name: Private site
+
+# Every night: collect the agenda and send the website to Vercel, where only the allowed
+# people can open it. It is a trial, separate from the public website (nightly.yml).
+#
+# Nothing happens until the secret VERCEL_TOKEN exists
+# (Settings > Secrets and variables > Actions > Secrets).
+on:
+  schedule:
+    - cron: '47 3 * * *' # 4:47 in Toulouse in winter, 5:47 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Collect, build & send
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Identifiers, not secrets: they give no access without the token.
+      VERCEL_ORG_ID: team_sBd3OdzIPie6eyF6Wq2YzyY8
+      VERCEL_PROJECT_ID: prj_7blNGpgRzHrG0rdKFlpeo9tsucbE
+    steps:
+      - name: Look for the token
+        id: token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No secret VERCEL_TOKEN: nothing to do"
+          fi
+
+      # Asked before anything else: the trial must never be open to everyone.
+      - name: Check that the website is protected
+        if: steps.token.outputs.found
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          curl --fail --silent --show-error --header "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID" \
+            | jq --exit-status '.ssoProtection.deploymentType == "all"'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.found
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python
+        if: steps.token.outputs.found
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      # Keeps the events of the venues that cannot be read tonight.
+      - name: Get the database of the last run
+        if: steps.token.outputs.found
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: agenda.db
+          key: agenda-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: agenda-
+
+      - name: Collect and generate the website
+        if: steps.token.outputs.found
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }} # optional: posters of the films
+        run: |
+          uv sync --locked --no-default-groups
+          uv run --no-sync agenda_toulouse update
+          uv run --no-sync agenda_toulouse build --output .vercel/output/static
+          echo '{"version": 3}' > .vercel/output/config.json
+
+      - name: Send to Vercel
+        if: steps.token.outputs.found
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@69.11.0 deploy --prebuilt --prod --yes
