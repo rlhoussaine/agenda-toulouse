@@ -44,13 +44,18 @@ CATEGORY_LABELS = {
     Category.CINEMA: "Cinéma",
     Category.EXHIBITION: "Exposition",
     Category.FESTIVAL: "Festival",
-    Category.TALK: "Conférence",
+    Category.TALK: "Conférence, rencontre",
     Category.WORKSHOP: "Atelier",
     Category.VISIT: "Visite",
     Category.OTHER: "Autre",
 }
 
 SEATS_LABELS = {Seats.SOLD_OUT: "Complet", Seats.FEW_LEFT: "Dernières places"}
+
+# Events of the libraries and bookshops. A concert there is also in the tab of the concerts,
+# but a meeting, a workshop or a reading is only in this one.
+BOOKS_TAB = "Librairies et bibliothèques"
+ONLY_IN_BOOKS_TAB = {Category.TALK, Category.WORKSHOP, Category.OTHER}
 
 # Tabs at the top of the agenda, in this order. Few and familiar names.
 TABS = {
@@ -64,6 +69,7 @@ TABS = {
         Category.WORKSHOP,
         Category.TALK,
     ],
+    BOOKS_TAB: [],  # depends on the venue, not on the category
     "Festivals et autres": [Category.FESTIVAL, Category.OTHER],
 }
 TAB_BY_CATEGORY = {category: tab for tab, categories in TABS.items() for category in categories}
@@ -86,6 +92,14 @@ class Entry:
     poster: str | None = None
     # Seats left, by time. Unknown for the times that are missing.
     seats: dict[str, Seats] = field(default_factory=dict)
+
+    @property
+    def tabs(self) -> list[str]:
+        """Tabs which show this event."""
+        tab = TAB_BY_CATEGORY[self.category]
+        if not self.venue.has_books:
+            return [tab]
+        return [BOOKS_TAB] if self.category in ONLY_IN_BOOKS_TAB else [BOOKS_TAB, tab]
 
     @property
     def show_id(self) -> str:
@@ -168,7 +182,6 @@ def build_site(
     )
     templates.filters["day"] = format_day
     templates.filters["short_day"] = format_short_day
-    templates.filters["tab"] = TAB_BY_CATEGORY.__getitem__
     templates.filters["initials"] = read_initials
 
     common = {
@@ -200,12 +213,12 @@ def build_site(
             "venues": venues,
             "icons": icons or {},
             "tabs": TABS,
-            "tab_by_category": TAB_BY_CATEGORY,
         },
         "lieux.html": {
             "rows": [(venue, programmes[venue.slug]) for venue in venues],
             "icons": icons or {},
             "tabs": TABS,
+            "books_tab": BOOKS_TAB,
             "shown_dates": SHOWN_DATES,
             "seats_read_at": seats_read_at,
             "today": now.date(),

@@ -68,6 +68,7 @@ COLLECTORS = [
                 "latitude": latitude,
                 "longitude": longitude,
                 "website": WEBSITE,
+                "has_books": True,
             }
         ),
         collect=partial(collect, place=place, slug=slug),

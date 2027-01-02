@@ -14,6 +14,7 @@ from agenda_toulouse.collectors import (
     capitole,
     cartoucherie,
     cave_poesie,
+    chameau_sauvage,
     chateau_d_eau,
     chien_blanc,
     cinematheque,
@@ -33,6 +34,7 @@ from agenda_toulouse.collectors import (
     nougaro,
     paul_dupuy,
     pave,
+    paysages_humains,
     pont_neuf,
     quai_des_savoirs,
     rex,
@@ -94,5 +96,7 @@ COLLECTORS: dict[str, Collector] = {
         saint_exupere.COLLECTOR,
         *conservatoire.COLLECTORS,
         *libraries.COLLECTORS,
+        paysages_humains.COLLECTOR,
+        chameau_sauvage.COLLECTOR,
     )
 }
