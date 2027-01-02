@@ -51,6 +51,19 @@ mises à jour, supprimer `SITE_ONLINE` ; pour retirer le site, **Settings > Page
 GitHub suspend les tâches planifiées d'un dépôt sans activité depuis 60 jours : il suffit alors
 de les réactiver dans l'onglet Actions.
 
+### Essai privé sur Vercel
+
+`.github/workflows/private-site.yml` envoie chaque nuit le même site sur
+[Vercel](https://vercel.com), où seules les personnes autorisées peuvent l'ouvrir. La collecte
+reste sur GitHub : Vercel interdit les robots de collecte. Pour le lancer :
+
+1. Créer un jeton sur la page [Tokens](https://vercel.com/account/settings/tokens) de Vercel.
+2. **Settings > Secrets and variables > Actions > Secrets** : créer `VERCEL_TOKEN` avec ce jeton.
+3. **Actions > Private site > Run workflow**.
+
+Le site n'est pas envoyé si la protection « Vercel Authentication » du projet n'est pas active
+pour toutes les adresses. Supprimer `VERCEL_TOKEN` arrête les mises à jour.
+
 ## Installation
 
 ```bash
