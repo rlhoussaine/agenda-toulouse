@@ -41,6 +41,7 @@ def build(
     icons: dict[str, str] | None = None,
     private: bool = False,
     host: str = "github",
+    accounts: bool = False,
 ) -> None:
     report = CollectionReport(
         venue="salle-exemple", finished_at=datetime(2027, 1, 10, 3, tzinfo=UTC), error=error
@@ -56,6 +57,7 @@ def build(
         icons=icons,
         private=private,
         host=host,
+        accounts=accounts,
     )
 
 
@@ -250,6 +252,17 @@ def test_every_page_links_to_the_legal_notice(tmp_path: Path) -> None:
         assert '<a href="mentions-legales.html">' in page.read_text(encoding="utf-8")
     legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert "GitHub, Inc., 88 Colin P. Kelly Jr. St." in legal_notice
+
+
+@pytest.mark.parametrize("accounts", [True, False])
+def test_favourites_are_sent_only_with_the_accounts(tmp_path: Path, *, accounts: bool) -> None:
+    build(tmp_path, accounts=accounts)
+    for name in ("index.html", "lieux.html"):
+        page = (tmp_path / name).read_text(encoding="utf-8")
+        assert ("/compte/favoris/" in page) is accounts
+        assert ('<a href="/compte/">' in page) is accounts
+    notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
+    assert ("supprimer votre compte" in notice) is accounts
 
 
 def test_legal_notice_names_the_other_host(tmp_path: Path) -> None:

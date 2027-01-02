@@ -1,9 +1,11 @@
 {% extends "allauth/layouts/base.html" %}
+{% load static %}
 {% block head_title %}Mon compte{% endblock %}
 {% block content %}
 <h1>Mon compte</h1>
 <p>Connecté avec <strong>{{ user.email }}</strong>.</p>
 <ul class="choices">
+  <li><a href="/">Retour à l'agenda</a></li>
   <li><a href="{% url 'mfa_index' %}">Double authentification</a></li>
   <li><a href="{% url 'socialaccount_connections' %}">Connexion avec Google</a></li>
   <li><a href="{% url 'account_email' %}">Adresse e-mail</a></li>
@@ -11,3 +13,4 @@
 </ul>
 <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button>Se déconnecter</button></form>
 {% endblock %}
+{% block extra_body %}<script src="{% static 'accounts/account.js' %}"></script>{% endblock %}

@@ -142,6 +142,7 @@ def build_site(
     icons: Mapping[str, str] | None = None,
     private: bool = False,
     host: str = "github",
+    accounts: bool = False,
 ) -> None:
     """Write the website.
 
@@ -157,6 +158,7 @@ def build_site(
         private: Whether this is a private preview, with pictures used before the
             agreement of the venues. The pages say so.
         host: Who serves the website, one of ``HOSTS``.
+        accounts: Whether the server of the accounts (``server/``) answers at ``/compte/``.
     """
     venue_by_slug = {venue.slug: venue for venue in venues}
     templates = Environment(
@@ -175,6 +177,7 @@ def build_site(
         "labels": CATEGORY_LABELS,
         "seats_labels": SEATS_LABELS,
         "private": private,
+        "accounts": accounts,
         "generated": f"{format_day(now.date())} à {now:%H:%M}",
     }
     days = group_by_day(events, venue_by_slug)

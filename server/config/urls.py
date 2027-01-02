@@ -4,9 +4,11 @@ from django.contrib import admin
 from django.urls import include, path
 
 from accounts import views
+from favourites.views import favourites
 
 urlpatterns = [
     path("compte/", views.account, name="account"),
+    path("compte/favoris/", favourites, name="favourites"),
     path("compte/supprimer/", views.delete_account, name="delete_account"),
     path("compte/", include("allauth.urls")),
     path("gestion/", admin.site.urls),
