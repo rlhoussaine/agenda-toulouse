@@ -69,6 +69,16 @@ class Category(StrEnum):
     OTHER = "autre"
 
 
+class Seats(StrEnum):
+    """What a venue says of the seats left, when it says something.
+
+    No number: the agenda is read once a night, it would soon be wrong.
+    """
+
+    SOLD_OUT = "complet"
+    FEW_LEFT = "dernieres-places"
+
+
 class _Model(BaseModel):
     """Common settings: read-only objects, unknown fields rejected."""
 
@@ -103,6 +113,8 @@ class TimedEvent(Event):
     """One performance, at a precise time."""
 
     starts_at: ParisDatetime
+    # None when the venue says nothing, which does not mean that there are seats left.
+    seats: Seats | None = None
 
 
 class PeriodEvent(Event):

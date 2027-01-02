@@ -21,6 +21,7 @@ from bs4 import BeautifulSoup, Tag
 from agenda_toulouse.collectors.base import Collector
 from agenda_toulouse.french import read_days_without_year
 from agenda_toulouse.models import PARIS, Category, Event, TimedEvent, Venue
+from agenda_toulouse.readers.capitole_tickets import TicketOffice
 from agenda_toulouse.readers.toulouse_city import read_events
 from agenda_toulouse.web import PoliteClient
 
@@ -60,6 +61,7 @@ def collect(client: PoliteClient) -> Sequence[Event]:
         venue=VENUE.slug,
         place=PLACE,
         category_by_type=CATEGORY_BY_TYPE,
+        ticket_office=TicketOffice(client),
     )
     today = datetime.now(PARIS).date()
     return [*orchestra, *read_programme(client.get(PROGRAMME).text, today)]

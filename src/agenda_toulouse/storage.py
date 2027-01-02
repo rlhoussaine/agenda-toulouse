@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS events (
     url TEXT NOT NULL,
     starts_at TEXT,           -- only for a performance at a known time
     first_day TEXT NOT NULL,  -- for a performance, first_day = last_day
-    last_day TEXT NOT NULL
+    last_day TEXT NOT NULL,
+    seats TEXT                -- "complet", "dernieres-places" or unknown
 );
 CREATE INDEX IF NOT EXISTS events_by_day ON events (last_day);
 CREATE TABLE IF NOT EXISTS reports (
@@ -51,6 +52,7 @@ class EventRow(TypedDict):
     starts_at: str | None
     first_day: str
     last_day: str
+    seats: str | None
 
 
 @contextmanager
@@ -61,9 +63,17 @@ def open_database(path: Path) -> Generator[sqlite3.Connection]:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.executescript(SCHEMA)
+        _add_missing_column(connection)
         yield connection
     finally:
         connection.close()
+
+
+def _add_missing_column(connection: sqlite3.Connection) -> None:
+    """Update a database created before the seats were stored."""
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(events)")}
+    if "seats" not in columns:
+        connection.execute("ALTER TABLE events ADD COLUMN seats TEXT")
 
 
 def save_collection(
@@ -77,8 +87,9 @@ def save_collection(
 
     The upcoming events of the venue are replaced, so that a cancelled event
     disappears. After a failure they are kept: an agenda from yesterday is
-    better than an empty one. Past events are never deleted; those that a
-    website still lists are ignored, or each night would save them again.
+    better than an empty one. The seats left are forgotten, because they change
+    faster than the dates. Past events are never deleted; those that a website
+    still lists are ignored, or each night would save them again.
     """
     with connection:  # everything is saved, or nothing
         connection.execute(
@@ -98,9 +109,11 @@ def save_collection(
             )
             connection.executemany(
                 "INSERT INTO events VALUES"
-                " (:venue, :title, :category, :url, :starts_at, :first_day, :last_day)",
+                " (:venue, :title, :category, :url, :starts_at, :first_day, :last_day, :seats)",
                 [row for row in map(_to_row, events) if row["last_day"] >= today.isoformat()],
             )
+        else:
+            connection.execute("UPDATE events SET seats = NULL WHERE venue = ?", (venue.slug,))
 
 
 def read_venues(connection: sqlite3.Connection) -> list[Venue]:
@@ -142,13 +155,14 @@ def _to_row(event: Event) -> EventRow:
         "starts_at": starts_at,
         "first_day": first_day.isoformat(),
         "last_day": last_day.isoformat(),
+        "seats": event.seats if isinstance(event, TimedEvent) else None,
     }
 
 
 def _from_row(row: sqlite3.Row) -> TimedEvent | PeriodEvent:
     fields = dict(row)
     if fields["starts_at"] is None:
-        del fields["starts_at"]
+        del fields["starts_at"], fields["seats"]
         return PeriodEvent.model_validate(fields)
     del fields["first_day"], fields["last_day"]
     return TimedEvent.model_validate(fields)

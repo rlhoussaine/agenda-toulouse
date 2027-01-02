@@ -8,7 +8,8 @@ The programme is a single page, with one block per performance::
       <h3><a href="https://sallenougaro.com/spectacle/…">L'art d'avoir…</a></h3>
     </div>
 
-A final "1" turns a class on: ``complet1`` is sold out, ``annule1`` is cancelled.
+A final "1" turns a class on: ``complet1`` is sold out, ``dernieresplaces1``
+has few seats left, ``annule1`` is cancelled.
 """
 
 from collections.abc import Sequence
@@ -18,7 +19,7 @@ from bs4 import BeautifulSoup, Tag
 
 from agenda_toulouse.collectors.base import Collector
 from agenda_toulouse.french import parse_date
-from agenda_toulouse.models import PARIS, Category, Event, TimedEvent, Venue
+from agenda_toulouse.models import PARIS, Category, Event, Seats, TimedEvent, Venue
 from agenda_toulouse.web import PoliteClient
 
 VENUE = Venue.model_validate(
@@ -40,6 +41,7 @@ CATEGORY_BY_GENRE = {
     "Projection": Category.CINEMA,
     "Jeune public": Category.OTHER,
 }
+SEATS_BY_CLASS = {"complet1": Seats.SOLD_OUT, "dernieresplaces1": Seats.FEW_LEFT}
 
 
 def collect(client: PoliteClient) -> Sequence[Event]:
@@ -77,6 +79,9 @@ def _read_performance(block: Tag) -> TimedEvent:
             ),
             "url": link["href"],
             "starts_at": datetime.combine(parse_date(day), time, PARIS),
+            "seats": next(
+                (seats for name, seats in SEATS_BY_CLASS.items() if name in block["class"]), None
+            ),
         }
     )
 

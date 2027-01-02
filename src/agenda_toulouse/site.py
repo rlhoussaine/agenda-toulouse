@@ -24,7 +24,14 @@ from jinja2 import Environment, PackageLoader, StrictUndefined
 
 from agenda_toulouse.french import format_date, format_day, format_short_day
 from agenda_toulouse.icons import read_initials
-from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
+from agenda_toulouse.models import (
+    Category,
+    CollectionReport,
+    PeriodEvent,
+    Seats,
+    TimedEvent,
+    Venue,
+)
 
 CATEGORY_LABELS = {
     Category.THEATRE: "Théâtre",
@@ -40,6 +47,8 @@ CATEGORY_LABELS = {
     Category.VISIT: "Visite",
     Category.OTHER: "Autre",
 }
+
+SEATS_LABELS = {Seats.SOLD_OUT: "Complet", Seats.FEW_LEFT: "Dernières places"}
 
 # Tabs at the top of the agenda, in this order. Few and familiar names.
 TABS = {
@@ -73,6 +82,8 @@ class Entry:
     last_day: date
     when: list[str] = field(default_factory=list)
     poster: str | None = None
+    # Seats left, by time. Unknown for the times that are missing.
+    seats: dict[str, Seats] = field(default_factory=dict)
 
 
 def build_site(
@@ -116,6 +127,7 @@ def build_site(
 
     common = {
         "labels": CATEGORY_LABELS,
+        "seats_labels": SEATS_LABELS,
         "private": private,
         "generated": f"{format_day(now.date())} à {now:%H:%M}",
     }
@@ -128,10 +140,17 @@ def build_site(
         if entry.poster is None:
             entry.poster = (pictures or {}).get((entry.venue.slug, entry.title))
     programmes = group_by_show(lines)
+    seats_read_at = {
+        report.venue: f"{format_day(report.finished_at.date())} à {report.finished_at:%H:%M}"
+        for report in sorted(reports, key=lambda report: report.finished_at)
+        if any(entry.seats for show in programmes[report.venue] for entry in show)
+    }
     pages = {
         "index.html": {
             "days": days,
             "periods": periods,
+            # The oldest one: all the others are at least as fresh.
+            "seats_read_at": next(iter(seats_read_at.values()), None),
             "venues": venues,
             "icons": icons or {},
             "tabs": TABS,
@@ -142,6 +161,7 @@ def build_site(
             "icons": icons or {},
             "tabs": TABS,
             "shown_dates": SHOWN_DATES,
+            "seats_read_at": seats_read_at,
             "today": now.date(),
         },
         "etat.html": {
@@ -175,6 +195,8 @@ def group_by_day(
             continue
         entry = days[day].setdefault((event.venue, event.title), _entry(event, venue_by_slug))
         entry.when += time
+        if isinstance(event, TimedEvent) and event.seats:
+            entry.seats[f"{event.starts_at:%H:%M}"] = event.seats
     return {day: list(days[day].values()) for day in sorted(days)}
 
 

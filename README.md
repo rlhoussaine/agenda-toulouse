@@ -21,7 +21,7 @@ Chaque nuit, une GitHub Action exécute la chaîne suivante :
    programme de chaque lieu à côté d'une carte, et une page « État du site » (un feu vert ou rouge par établissement).
 
 Seuls des faits sont conservés (titre, dates, lieu, lien vers le site
-d'origine) : ni textes de présentation, ni images.
+d'origine, « complet » ou « dernières places » quand le lieu le dit) : ni textes de présentation, ni images.
 
 Le fond de la carte vient d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (licence
 ODbL). Il est gardé dans le projet (`src/agenda_toulouse/map/`) avec les bibliothèques qui

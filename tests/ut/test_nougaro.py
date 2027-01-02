@@ -3,7 +3,7 @@
 import pytest
 
 from agenda_toulouse.collectors.nougaro import read_programme
-from agenda_toulouse.models import Category
+from agenda_toulouse.models import Category, Seats
 
 pytestmark = pytest.mark.unit
 
@@ -38,6 +38,19 @@ def test_sold_out_is_kept_but_cancelled_is_not() -> None:
         make_block(state="annule complet1", when="19h00"), make_block(state="annule1 complet")
     )
     assert [event.starts_at.hour for event in read_programme(page)] == [19]
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        ("annule complet dernieresplaces", None),
+        ("annule complet1 dernieresplaces", Seats.SOLD_OUT),
+        ("annule complet dernieresplaces1", Seats.FEW_LEFT),
+    ],
+)
+def test_seats(state: str, expected: Seats | None) -> None:
+    [event] = read_programme(make_page(make_block(state=state)))
+    assert event.seats is expected
 
 
 @pytest.mark.parametrize(
