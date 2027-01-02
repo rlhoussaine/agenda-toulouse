@@ -10,6 +10,7 @@ host changes no code:
 * ``GOOGLE_CLIENT_ID`` and ``GOOGLE_CLIENT_SECRET``: "Sign in with Google". Hidden without them.
 * ``EMAIL_HOST``, ``EMAIL_HOST_USER``, ``EMAIL_HOST_PASSWORD``, ``EMAIL_FROM``: sends the
   sign-in codes. Required, except in development.
+* ``REVIEWS_SHOWN_FROM``: number of opinions from which they are shown. 5 by default.
 * ``CLIENT_IP_HEADER``: header where the host writes the address of the visitor.
 * ``DEVELOPMENT=1``: local work only. Never on a server.
 """
@@ -35,6 +36,7 @@ ALLOWED_HOSTS = _read("HOSTS", "localhost,127.0.0.1").split(",")
 INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
     "favourites",
+    "reviews",
     "accounts.apps.SecureAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -144,6 +146,9 @@ MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_TOTP_ISSUER = "Agenda Toulouse"
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = DEVELOPMENT
+
+# Number of opinions on a show from which everyone sees them.
+REVIEWS_SHOWN_FROM = int(os.environ.get("REVIEWS_SHOWN_FROM", "5"))
 
 # ─── E-mails ─────────────────────────────────────────────────────────────────
 # Never the console on a server: the codes would be readable in its logs.

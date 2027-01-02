@@ -171,6 +171,12 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
       <h3><a href="{{ show.url }}" target="_blank">{{ show.title }}</a></h3>
       {{ favourite(show.show_id, show.title) }}
       <span class="soft">{{ labels[show.category] }}</span>
+      {% if accounts %}
+      <p class="reviews" data-reviews="{{ show.show_id }}" hidden></p>
+      {% if show.first_day <= today %}
+      <a class="seen" href="/compte/avis/?{{ {"spectacle": show.show_id} | urlencode }}">J'ai vu</a>
+      {% endif %}
+      {% endif %}
       {{ dates(entries[:shown_dates]) }}
       {% if entries | length > shown_dates %}
       <details>
@@ -188,6 +194,9 @@ summary { padding-block: 10px; font-size: 15px; font-weight: 600; cursor: pointe
 {% endblock %}
 {% block script %}
 {% include "favourites.html" %}
+{% if accounts %}
+{% include "reviews.html" %}
+{% endif %}
 <script>
 {
   // The address tells which venue is shown: "lieux.html#theatre-sorano". So the links of the

@@ -1,5 +1,6 @@
 """Unit tests for the generated website."""
 
+import json
 import re
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -263,6 +264,23 @@ def test_favourites_are_sent_only_with_the_accounts(tmp_path: Path, *, accounts:
         assert ('<a href="/compte/">' in page) is accounts
     notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert ("supprimer votre compte" in notice) is accounts
+
+
+def test_shows_are_listed_for_the_server_of_the_accounts(tmp_path: Path) -> None:
+    dates = ("2027-01-15T20:30:00+01:00", "2027-01-10T20:30:00+01:00")
+    build(tmp_path, *(make_timed_event(starts_at=day) for day in dates), accounts=True)
+    shows = json.loads((tmp_path / "shows.json").read_text(encoding="utf-8"))
+    assert shows == {
+        "salle-exemple/le-cid": {
+            "title": "Le Cid",
+            "venue": "Salle Exemple",
+            "first_day": "2027-01-10",
+            "last_day": "2027-01-15",
+        }
+    }
+    # Only a show that has started can have been seen.
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert "/compte/avis/?spectacle=salle-exemple%2Fle-cid" in page
 
 
 def test_legal_notice_names_the_other_host(tmp_path: Path) -> None:

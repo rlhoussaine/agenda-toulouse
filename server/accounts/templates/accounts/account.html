@@ -5,6 +5,7 @@
 <h1>Mon compte</h1>
 <p>Connecté avec <strong>{{ user.email }}</strong>.</p>
 <ul class="choices">
+  <li><a href="{% url 'reviews' %}">J'ai vu, mes avis</a></li>
   <li><a href="/">Retour à l'agenda</a></li>
   <li><a href="{% url 'mfa_index' %}">Double authentification</a></li>
   <li><a href="{% url 'socialaccount_connections' %}">Connexion avec Google</a></li>

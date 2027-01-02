@@ -1,0 +1,16 @@
+{# The opinions of the visitors, added to the shows by the server of the accounts. Without it,
+   the pages stay as they are. An element with "data-reviews" receives those of its show. #}
+<script>
+(async () => {
+  const LABELS = ["conseillé", "mitigé", "déçu"];
+  const response = await fetch("/compte/avis/totaux/");
+  if (!response.ok) return;
+  const totals = await response.json(); // {"theatre-sorano/le-cid": [12, 3, 1]}
+  for (const place of document.querySelectorAll("[data-reviews]")) {
+    const counts = totals[place.dataset.reviews];
+    if (!counts) continue;
+    place.textContent = counts.map((count, i) => count && `${count} ${LABELS[i]}${count > 1 ? "s" : ""}`).filter(Boolean).join(" · ");
+    place.hidden = false;
+  }
+})().catch(() => {});
+</script>

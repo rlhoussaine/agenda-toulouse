@@ -28,7 +28,7 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 pythonpath = ["."]
 
 [tool.coverage.run]
-source = ["accounts", "config", "favourites"]
+source = ["accounts", "config", "favourites", "reviews"]
 branch = true
 omit = ["*/migrations/*"]
 
