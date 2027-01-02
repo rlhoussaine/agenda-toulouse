@@ -40,6 +40,7 @@ def build(
     picture: str | None = None,
     icons: dict[str, str] | None = None,
     private: bool = False,
+    host: str = "github",
 ) -> None:
     report = CollectionReport(
         venue="salle-exemple", finished_at=datetime(2027, 1, 10, 3, tzinfo=UTC), error=error
@@ -54,6 +55,7 @@ def build(
         pictures={("salle-exemple", "Le Cid"): picture} if picture else None,
         icons=icons,
         private=private,
+        host=host,
     )
 
 
@@ -248,6 +250,13 @@ def test_every_page_links_to_the_legal_notice(tmp_path: Path) -> None:
         assert '<a href="mentions-legales.html">' in page.read_text(encoding="utf-8")
     legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
     assert "GitHub, Inc., 88 Colin P. Kelly Jr. St." in legal_notice
+
+
+def test_legal_notice_names_the_other_host(tmp_path: Path) -> None:
+    build(tmp_path, host="vercel")
+    legal_notice = (tmp_path / "mentions-legales.html").read_text(encoding="utf-8")
+    assert "Vercel Inc., 440 N Barranca Avenue" in legal_notice
+    assert "github-general-privacy-statement" not in legal_notice
 
 
 def test_film_shows_its_poster_and_the_source_is_named(tmp_path: Path) -> None:

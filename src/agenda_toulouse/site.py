@@ -109,6 +109,27 @@ def make_show_id(venue: str, title: str, category: Category) -> str:
     return f"{'film' if category == Category.CINEMA else venue}/{name}"
 
 
+@dataclass(frozen=True)
+class Host:
+    """The company that serves the website, named by the legal notice."""
+
+    address: str
+    privacy_url: str
+
+
+HOSTS = {
+    "github": Host(
+        "GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis "
+        "(service GitHub Pages).",
+        "https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement",
+    ),
+    "vercel": Host(
+        "Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.",
+        "https://vercel.com/legal/privacy-notice",
+    ),
+}
+
+
 def build_site(
     output: Path,
     *,
@@ -120,6 +141,7 @@ def build_site(
     pictures: Mapping[tuple[str, str], str] | None = None,
     icons: Mapping[str, str] | None = None,
     private: bool = False,
+    host: str = "github",
 ) -> None:
     """Write the website.
 
@@ -134,6 +156,7 @@ def build_site(
         icons: Address of the icon of each venue. The others have their initials.
         private: Whether this is a private preview, with pictures used before the
             agreement of the venues. The pages say so.
+        host: Who serves the website, one of ``HOSTS``.
     """
     venue_by_slug = {venue.slug: venue for venue in venues}
     templates = Environment(
@@ -193,6 +216,7 @@ def build_site(
         "mentions-legales.html": {
             "has_posters": bool(posters),
             "has_pictures": bool(pictures or icons),
+            "host": HOSTS[host],
         },
     }
     output.mkdir(parents=True, exist_ok=True)
