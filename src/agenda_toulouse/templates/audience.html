@@ -1,0 +1,24 @@
+{# Counts the visits and the clicks towards the venues, for the server of the accounts. Only
+   totals are kept: no cookie, and nothing that tells one visitor from another. #}
+<script>
+{
+  const send = (event) => navigator.sendBeacon("/compte/visite/", JSON.stringify(event));
+
+  const visit = { page: location.pathname.endsWith("/lieux.html") ? "venues" : "days" };
+  // A visit starts when someone arrives from elsewhere, not when they reload or go back.
+  const from = document.referrer && new URL(document.referrer).hostname;
+  const isNew = performance.getEntriesByType("navigation")[0]?.type === "navigate";
+  if (isNew && from !== location.hostname) visit.source = from;
+  send(visit);
+
+  const countClick = ({ target }) => {
+    const link = target.closest("a[target=_blank]");
+    const venue = link?.closest("[data-venue]")?.dataset.venue ?? link?.closest(".programme")?.id;
+    if (!venue) return;
+    const show = link.closest("[data-show], .show")?.querySelector("[data-favourite]");
+    send({ venue, ...(show && { show: show.dataset.favourite }) });
+  };
+  addEventListener("click", countClick);
+  addEventListener("auxclick", (event) => event.button === 1 && countClick(event));
+}
+</script>

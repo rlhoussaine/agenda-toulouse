@@ -13,6 +13,8 @@ chaque nuit ; le serveur ne répond qu'à `/compte/` et `/gestion/`.
 - **PostgreSQL et variables d'environnement** : changer d'hébergeur ne change pas le code. La liste
   des variables est en tête de `config/settings.py`.
 - **Limites** sur le nombre de codes et d'essais, comptées dans la base.
+- **Statistiques sans suivi** (`/gestion/statistiques/`) : des totaux par jour, sans cookie, sans adresse IP
+  et sans identifiant. Une visite est une arrivée depuis un autre site, pas une personne.
 - **Second facteur obligatoire** pour `/gestion/`. Son secret est chiffré avec `FIELD_KEY` : si cette
   clé est perdue, chacun doit refaire sa double authentification.
 
@@ -33,9 +35,9 @@ Ouvrir la gestion à un compte, après sa première connexion :
 uv run python manage.py make_admin adresse@example.org
 ```
 
-Ajouter les spectacles de l'agenda, pour « J'ai vu » et les avis. À refaire après chaque collecte ;
+Ajouter les lieux et les spectacles de l'agenda, pour « J'ai vu » et les avis. À refaire après chaque collecte ;
 un spectacle terminé reste dans la base :
 
 ```bash
-uv run python manage.py load_shows ../site/shows.json
+uv run python manage.py load_catalogue ../site/catalogue.json
 ```

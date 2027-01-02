@@ -293,8 +293,9 @@ def test_favourites_are_sent_only_with_the_accounts(tmp_path: Path, *, accounts:
 def test_shows_are_listed_for_the_server_of_the_accounts(tmp_path: Path) -> None:
     dates = ("2027-01-15T20:30:00+01:00", "2027-01-10T20:30:00+01:00")
     build(tmp_path, *(make_timed_event(starts_at=day) for day in dates), accounts=True)
-    shows = json.loads((tmp_path / "shows.json").read_text(encoding="utf-8"))
-    assert shows == {
+    catalogue = json.loads((tmp_path / "catalogue.json").read_text(encoding="utf-8"))
+    assert catalogue["venues"] == {"salle-exemple": "Salle Exemple"}
+    assert catalogue["shows"] == {
         "salle-exemple/le-cid": {
             "title": "Le Cid",
             "venue": "Salle Exemple",

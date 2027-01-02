@@ -6,6 +6,7 @@
 <p>Connecté avec <strong>{{ user.email }}</strong>.</p>
 <ul class="choices">
   <li><a href="{% url 'reviews' %}">J'ai vu, mes avis</a></li>
+  {% if user.is_staff %}<li><a href="{% url 'statistics' %}">Statistiques du site</a></li>{% endif %}
   <li><a href="/">Retour à l'agenda</a></li>
   <li><a href="{% url 'mfa_index' %}">Double authentification</a></li>
   <li><a href="{% url 'socialaccount_connections' %}">Connexion avec Google</a></li>

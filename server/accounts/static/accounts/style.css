@@ -59,3 +59,18 @@ footer { margin-top: 56px; padding-block: 20px 40px; color: var(--soft); font-si
 .choice [aria-pressed=false] { background: var(--tile); color: var(--ink); }
 .choice .plain { padding-inline: 4px; font-weight: 500; }
 .shows .helptext { display: block; }
+.periods { flex-wrap: wrap; }
+.periods [aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
+.figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-block: 20px; }
+.figures dt { color: var(--soft); font-size: 14px; }
+.figures dd { margin: 0; }
+.figures dd:not(.helptext) { font-size: 28px; line-height: 1.2; font-weight: 750; }
+.chart { display: block; width: 100%; height: 160px; border-bottom: 1px solid var(--line); fill: var(--ink); }
+.chart .slot { fill: transparent; }
+.chart g:hover .slot { fill: var(--tile); }
+.ends { display: flex; justify-content: space-between; margin: 4px 0 12px; }
+summary { padding-block: 10px; font-weight: 600; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding-block: 8px; text-align: left; vertical-align: top; font-weight: 500; }
+td { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { display: block; width: 100%; height: 6px; margin-top: 6px; fill: var(--ink); }
