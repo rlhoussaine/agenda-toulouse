@@ -1,0 +1,8 @@
+{# Logo of a venue, or its initials. #}
+{% macro icon(venue, icons) %}
+{% if venue.slug in icons %}
+<img class="icon" src="{{ icons[venue.slug] }}" alt="" width="24" height="24" loading="lazy">
+{%- else %}
+<span class="icon" aria-hidden="true">{{ venue.name | initials }}</span>
+{%- endif %}
+{% endmacro %}

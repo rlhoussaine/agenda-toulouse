@@ -18,6 +18,20 @@ MONTHS = [
     "novembre",
     "décembre",
 ]
+SHORT_MONTHS = [
+    "janv.",
+    "févr.",
+    "mars",
+    "avr.",
+    "mai",
+    "juin",
+    "juil.",
+    "août",
+    "sept.",
+    "oct.",
+    "nov.",
+    "déc.",
+]
 
 
 def format_date(day: date) -> str:
@@ -29,6 +43,13 @@ def format_date(day: date) -> str:
 def format_day(day: date) -> str:
     """Return a date with its weekday, such as "lundi 1er mars 2027"."""
     return f"{DAYS[day.weekday()]} {format_date(day)}"
+
+
+def format_short_day(day: date, today: date) -> str:
+    """Return a short date, such as "lun. 1er mars". The year is only told if it is another one."""
+    number = "1er" if day.day == 1 else str(day.day)
+    year = "" if day.year == today.year else f" {day.year}"
+    return f"{DAYS[day.weekday()][:3]}. {number} {SHORT_MONTHS[day.month - 1]}{year}"
 
 
 def parse_date(text: str) -> date:

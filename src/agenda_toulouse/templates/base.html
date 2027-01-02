@@ -35,7 +35,9 @@ body {
 .band { padding-inline: max(20px, calc(50vw - 540px)); }
 header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 22px 8px; white-space: nowrap; }
 header a { color: inherit; text-decoration: none; }
-header > a { color: var(--soft); font-size: 15px; padding-block: 10px; }
+#views { display: flex; gap: clamp(12px, 4vw, 20px); font-size: 15px; font-weight: 500; }
+#views a { padding-block: 10px; color: var(--soft); border-bottom: 2px solid transparent; }
+#views [aria-current] { color: var(--ink); font-weight: 700; border-color: var(--ink); }
 h1 { margin: 0; font-size: clamp(22px, 6.6vw, 26px); line-height: 1.1; font-weight: 800; letter-spacing: -.035em; }
 h2 { margin: 36px 0 14px; font-size: 24px; line-height: 1.15; font-weight: 750; letter-spacing: -.03em; }
 h2::first-letter { text-transform: uppercase; }
@@ -45,13 +47,31 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px
 footer { margin-top: 64px; padding-block: 20px 40px; color: var(--soft); font-size: 14px; }
 footer::before { content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 20px; }
 footer p { max-width: 75ch; }
+.icon {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
+  background: var(--tile); font-size: 11px; font-weight: 700;
+}
+/* Logos are made for a white page. */
+img.icon { background: #fff; box-shadow: 0 0 0 1px #8883; }
+[data-category=cinema] { --color: #1f2a44; --on-color: #dfe7ff; }
+[data-category=theatre] { --color: #c93a22; --on-color: #fff; }
+[data-category=humour] { --color: #ffc53d; --on-color: #33240a; }
+[data-category=concert] { --color: #5b3df0; --on-color: #fff; }
+[data-category=opera], [data-category=danse] { --color: #f5b5c8; --on-color: #4a1027; }
+[data-category=exposition], [data-category=festival] { --color: #0f6e56; --on-color: #e4fff4; }
+[data-category=visite], [data-category=conference] { --color: #bfe0f2; --on-color: #0e3347; }
+[data-category=atelier] { --color: #ffb38f; --on-color: #45190a; }
+[data-category=autre] { --color: #e4dccd; --on-color: #3a3020; }
 {% block style %}{% endblock %}
 </style>
 </head>
 <body>
 <header class="band">
   <h1><a href="index.html">Agenda Toulouse</a></h1>
-  <a href="lieux.html">Carte des lieux</a>
+  <nav id="views" aria-label="Pages">
+    <a href="index.html"{% block day_page %}{% endblock %}>Par jour</a>
+    <a href="lieux.html"{% block venue_page %}{% endblock %}>Par lieu</a>
+  </nav>
 </header>
 <main class="band">
 {% block main %}{% endblock %}
@@ -63,7 +83,7 @@ footer p { max-width: 75ch; }
   <p>Les dates viennent des sites des lieux, dont chaque titre donne le lien. Eux seuls font foi :
   vérifiez avant de vous déplacer. Mis à jour le {{ generated }}.</p>
   <p>Ce site ne dépose aucun cookie et ne mesure pas votre visite.
-  <a href="lieux.html">Carte des lieux</a> · <a href="etat.html">État du site</a> ·
+  <a href="lieux.html">Carte et programme des lieux</a> · <a href="etat.html">État du site</a> ·
   <a href="mentions-legales.html">Mentions légales</a></p>
 </footer>
 {% block script %}{% endblock %}

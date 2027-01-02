@@ -1,7 +1,7 @@
 """Generation of the website: four HTML files, without any server.
 
 * ``index.html``: the agenda, day by day, with filters.
-* ``lieux.html``: the map and the list of the venues.
+* ``lieux.html``: the map of the venues, and everything that each of them announces.
 * ``etat.html``: the status page, with a green or red light per venue.
 * ``mentions-legales.html``: the legal notice.
 * ``fonts/``: the font, served by the website so that no one else sees the visits.
@@ -11,7 +11,7 @@
 This module prepares the data, the templates only display it.
 """
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -22,7 +22,7 @@ from shutil import copytree
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 
-from agenda_toulouse.french import format_date, format_day
+from agenda_toulouse.french import format_date, format_day, format_short_day
 from agenda_toulouse.icons import read_initials
 from agenda_toulouse.models import Category, CollectionReport, PeriodEvent, TimedEvent, Venue
 
@@ -56,6 +56,9 @@ TABS = {
     "Festivals et autres": [Category.FESTIVAL, Category.OTHER],
 }
 TAB_BY_CATEGORY = {category: tab for tab, categories in TABS.items() for category in categories}
+
+# Dates of a show that are visible at once in the programme of its venue. The others are folded.
+SHOWN_DATES = 6
 
 
 @dataclass
@@ -107,6 +110,8 @@ def build_site(
         lstrip_blocks=True,
     )
     templates.filters["day"] = format_day
+    templates.filters["short_day"] = format_short_day
+    templates.filters["tab"] = TAB_BY_CATEGORY.__getitem__
     templates.filters["initials"] = read_initials
 
     common = {
@@ -122,7 +127,7 @@ def build_site(
             entry.poster = (posters or {}).get(entry.title)
         if entry.poster is None:
             entry.poster = (pictures or {}).get((entry.venue.slug, entry.title))
-    line_count = Counter(entry.venue.slug for entry in lines)
+    programmes = group_by_show(lines)
     pages = {
         "index.html": {
             "days": days,
@@ -133,7 +138,11 @@ def build_site(
             "tab_by_category": TAB_BY_CATEGORY,
         },
         "lieux.html": {
-            "rows": [(venue, line_count[venue.slug]) for venue in venues],
+            "rows": [(venue, programmes[venue.slug]) for venue in venues],
+            "icons": icons or {},
+            "tabs": TABS,
+            "shown_dates": SHOWN_DATES,
+            "today": now.date(),
         },
         "etat.html": {
             "rows": [(venue_by_slug[report.venue], report) for report in reports],
@@ -188,6 +197,18 @@ def list_periods(
         ]
         entries.append(entry)
     return entries
+
+
+def group_by_show(entries: Sequence[Entry]) -> dict[str, list[list[Entry]]]:
+    """Return the programme of each venue: its shows, each one with all its dates.
+
+    The shows are in the order of their next date.
+    """
+    programmes: dict[str, dict[str, list[Entry]]] = defaultdict(lambda: defaultdict(list))
+    for entry in sorted(entries, key=lambda entry: entry.first_day):
+        programmes[entry.venue.slug][entry.title].append(entry)
+    shows = {venue: list(programme.values()) for venue, programme in programmes.items()}
+    return defaultdict(list, shows)
 
 
 def _entry(event: TimedEvent | PeriodEvent, venue_by_slug: dict[str, Venue]) -> Entry:

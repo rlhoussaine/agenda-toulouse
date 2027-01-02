@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from agenda_toulouse.french import (
     format_date,
     format_day,
+    format_short_day,
     parse_date,
     read_days,
     read_days_without_year,
@@ -21,6 +22,12 @@ pytestmark = pytest.mark.unit
 @given(st.dates())
 def test_parse_date_reads_what_we_write(day: date) -> None:
     assert parse_date(format_date(day)) == parse_date(format_day(day)) == day
+
+
+def test_short_day_tells_the_year_only_if_it_changes() -> None:
+    today = date(2026, 12, 31)
+    assert format_short_day(date(2026, 12, 31), today) == "jeu. 31 déc."
+    assert format_short_day(date(2027, 3, 1), today) == "lun. 1er mars 2027"
 
 
 @pytest.mark.parametrize(

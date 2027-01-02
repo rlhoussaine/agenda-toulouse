@@ -9,7 +9,15 @@ from tests.ut.factories import make_period_event, make_timed_event, make_venue
 
 from agenda_toulouse.french import format_day
 from agenda_toulouse.models import PARIS, Category, CollectionReport, PeriodEvent, TimedEvent
-from agenda_toulouse.site import CATEGORY_LABELS, TABS, build_site, group_by_day, list_periods
+from agenda_toulouse.site import (
+    CATEGORY_LABELS,
+    SHOWN_DATES,
+    TABS,
+    build_site,
+    group_by_day,
+    group_by_show,
+    list_periods,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -141,11 +149,51 @@ def test_day_is_written_in_french() -> None:
     assert format_day(date(2027, 3, 1)) == "lundi 1er mars 2027"
 
 
-def test_map_page_lists_the_venues(tmp_path: Path) -> None:
-    build(tmp_path, make_timed_event(), make_timed_event(starts_at="2027-01-16T20:30:00+01:00"))
+def test_venue_page_lists_the_venues(tmp_path: Path) -> None:
+    build(tmp_path, make_timed_event(category=Category.OPERA))
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
-    assert '<li id="salle-exemple" data-name="Salle Exemple" data-longitude="1.' in page
-    assert '<a href="index.html#salle-exemple">2 événements à venir</a>' in page
+    assert '<li data-slug="salle-exemple" data-name="Salle Exemple" data-longitude="1.' in page
+    assert 'data-tabs="Opéra et danse"' in page
+    assert '<a href="#salle-exemple">' in page
+    assert "1 événement à venir" in page
+
+
+def test_venue_page_shows_all_the_dates_of_a_show_together(tmp_path: Path) -> None:
+    show = [
+        make_timed_event(title="Lohengrin", starts_at=f"2027-02-{day:02}T20:00:00+01:00")
+        for day in range(1, SHOWN_DATES + 3)
+    ]
+    build(tmp_path, *show, make_timed_event(title="Stabat Mater"))
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert "2 événements à venir" in page
+    assert page.count(">Lohengrin</a>") == 1
+    assert ">lun. 1er févr.<time>20:00</time></a>" in page
+    assert page.count("<time>20:00</time>") >= len(show)
+    assert "<summary>2 autres dates</summary>" in page
+
+
+def test_venue_page_shows_the_icon_or_the_initials(tmp_path: Path) -> None:
+    build(tmp_path)
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert '<span class="icon" aria-hidden="true">SE</span>' in page
+
+    build(tmp_path, icons={"salle-exemple": "venues/salle-exemple.webp"})
+    page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
+    assert '<img class="icon" src="venues/salle-exemple.webp"' in page
+
+
+def test_programme_follows_the_dates() -> None:
+    first = make_timed_event(title="Carmen", starts_at="2027-02-01T20:00:00+01:00")
+    second = make_timed_event(title="Aida", starts_at="2027-02-02T20:00:00+01:00")
+    again = make_timed_event(title="Carmen", starts_at="2027-02-03T20:00:00+01:00")
+    exhibition = make_period_event(date(2027, 1, 1), date(2027, 5, 1))
+    events = [first, second, again, exhibition]
+    days = group_by_day(events, VENUES)
+    entries = [entry for day in days.values() for entry in day]
+    entries += list_periods(events, VENUES, date(2027, 1, 15))
+    [shows] = group_by_show(entries).values()
+    assert [show[0].title for show in shows] == ["Une exposition", "Carmen", "Aida"]
+    assert [entry.first_day.day for entry in shows[1]] == [1, 3]
 
 
 def test_map_is_served_by_the_website(tmp_path: Path) -> None:
@@ -157,7 +205,7 @@ def test_map_is_served_by_the_website(tmp_path: Path) -> None:
     assert (tmp_path / "map" / "toulouse.pmtiles").is_file()
 
 
-def test_map_page_of_a_venue_without_events(tmp_path: Path) -> None:
+def test_venue_page_of_a_venue_without_events(tmp_path: Path) -> None:
     build(tmp_path)
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
     assert "Rien d'annoncé pour le moment" in page
