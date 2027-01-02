@@ -174,7 +174,7 @@ def test_venue_page_shows_all_the_dates_of_a_show_together(tmp_path: Path) -> No
     page = (tmp_path / "lieux.html").read_text(encoding="utf-8")
     assert "2 événements à venir" in page
     assert page.count(">Lohengrin</a>") == 1
-    assert ">lun. 1er févr.<span class="hour"><time>20:00</time></span></a>" in page
+    assert '>lun. 1er févr.<span class="hour"><time>20:00</time></span></a>' in page
     assert page.count("<time>20:00</time>") >= len(show)
     assert "<summary>2 autres dates</summary>" in page
 
