@@ -34,6 +34,7 @@ dependencies = [
     "pmtiles>=3.8.2",
     "protego>=0.7.0",
     "pydantic>=2.12",
+    "resvg-py>=0.6",
 ]
 
 [project.scripts]
