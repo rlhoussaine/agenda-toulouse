@@ -28,6 +28,13 @@ def test_performances_of_a_month_are_read() -> None:
     assert str(first.url) == "https://www.theatredelaviolette.com/spectacle.html?id=471&s=3923"
 
 
+def test_performance_already_started_is_ignored() -> None:
+    started = """<div class="jour ceJour"><div class="numero">2</div>
+      <div class="calEvent passe"><span class="eventTime">10h45</span>
+      <span class="eventTitle">La banquise</span></div></div>"""
+    assert read_month(started, "2027-01") == []
+
+
 def test_month_without_day_is_an_error() -> None:
     with pytest.raises(ValueError, match="No day"):
         read_month("<h1>Nouvelle présentation</h1>", "2027-01")

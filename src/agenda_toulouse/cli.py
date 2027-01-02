@@ -15,7 +15,7 @@ from agenda_toulouse.logging_config import configure_logging
 from agenda_toulouse.models import PARIS, Event, PeriodEvent, TimedEvent
 from agenda_toulouse.pictures import choose_events, download_pictures
 from agenda_toulouse.posters import download_posters
-from agenda_toulouse.site import build_site
+from agenda_toulouse.site import HOSTS, build_site
 from agenda_toulouse.storage import (
     open_database,
     read_events,
@@ -103,7 +103,16 @@ def update(database: Path) -> None:
     help="Private preview: show the pictures and logos of all venues, even without their "
     "agreement. Never put it online.",
 )
-def build(database: Path, output: Path, tmdb_token: str | None, *, private: bool) -> None:
+@click.option(
+    "--host",
+    type=click.Choice(list(HOSTS)),
+    default="github",
+    show_default=True,
+    help="Who serves the website: the legal notice must name it.",
+)
+def build(
+    database: Path, output: Path, tmdb_token: str | None, *, private: bool, host: str
+) -> None:
     """Generate the website from the stored agenda."""
     now = datetime.now(PARIS)
     with open_database(database) as connection:
@@ -124,6 +133,7 @@ def build(database: Path, output: Path, tmdb_token: str | None, *, private: bool
             pictures=download_pictures(with_picture, output),
             icons=download_icons(choose_venues(venues, private=private), output),
             private=private,
+            host=host,
         )
     logger.info("Website written in %s", output)
 

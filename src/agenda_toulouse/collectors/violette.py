@@ -12,6 +12,8 @@ The calendar has one page per month, with one block per day::
       </div>
     </div>
 
+A performance that has already started today has the class "passe" and no link: it is ignored.
+
 The page of a show tells which of its performances are sold out, or nearly so::
 
     <select name="seance">
@@ -112,7 +114,7 @@ def read_month(page: str, month: str) -> list[TimedEvent]:
     return [
         _read_performance(block, first_day.replace(day=_read_number(day)))
         for day in days
-        for block in day.select(".calEvent")
+        for block in day.select(".calEvent:not(.passe)")
     ]
 
 

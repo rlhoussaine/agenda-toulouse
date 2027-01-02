@@ -77,7 +77,7 @@ jobs:
         run: |
           uv sync --locked --no-default-groups
           uv run --no-sync agenda_toulouse update
-          uv run --no-sync agenda_toulouse build --output .vercel/output/static
+          uv run --no-sync agenda_toulouse build --host vercel --output .vercel/output/static
           echo '{"version": 3}' > .vercel/output/config.json
 
       - name: Send to Vercel
